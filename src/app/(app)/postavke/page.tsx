@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/components/app/page-header";
-import { currentCompany } from "@/server/company";
+import { currentCompany, currentUser } from "@/server/company";
+import { UserMenu } from "@/components/app/user-menu";
 import { getCatalog } from "@/server/queries";
 import { SettingsForm } from "./settings-form";
 
@@ -10,7 +11,7 @@ export async function generateMetadata() {
 
 export default async function SettingsPage() {
   const t = await getTranslations("settings");
-  const company = await currentCompany();
+  const [user, company] = await Promise.all([currentUser(), currentCompany()]);
   const { series } = await getCatalog(company);
   const allBrands = [...new Set(series.map((s) => s.brand))];
   return (
@@ -25,6 +26,7 @@ export default async function SettingsPage() {
         }}
         currency={company.currency}
       />
+      <div className="md:hidden"><UserMenu compact name={user.name} isDemo={user.isDemo} /></div>
     </Page>
   );
 }

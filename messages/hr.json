@@ -1,9 +1,41 @@
 {
-  "app": { "name": "Installo", "tagline": "Ponude za klima uređaje u 4 koraka" },
-  "nav": { "projects": "Projekti", "settings": "Postavke", "newQuote": "Nova ponuda", "language": "Jezik" },
-  "status": { "draft": "U izradi", "sent": "Poslano", "chosen": "Kupac odabrao", "scheduled": "Zakazano" },
-  "steps": { "kontakt": "Kontakt", "uvjeti": "Uvjeti montaže", "radovi": "Radovi", "ponuda": "Ponuda", "stepOf": "Korak {n} od 4", "next": "Dalje: {step}", "back": "Natrag", "saveExit": "Spremi i izađi" },
-  "common": { "save": "Spremi", "saved": "Spremljeno", "cancel": "Odustani", "confirm": "Potvrdi", "optional": "neobavezno", "delete": "Ukloni", "close": "Zatvori", "done": "Gotovo", "sampleData": "Primjer podataka" },
+  "app": {
+    "name": "Installo",
+    "tagline": "Ponude za klima uređaje u 4 koraka"
+  },
+  "nav": {
+    "projects": "Projekti",
+    "settings": "Postavke",
+    "newQuote": "Nova ponuda",
+    "language": "Jezik"
+  },
+  "status": {
+    "draft": "U izradi",
+    "sent": "Poslano",
+    "chosen": "Kupac odabrao",
+    "scheduled": "Zakazano"
+  },
+  "steps": {
+    "kontakt": "Kontakt",
+    "uvjeti": "Uvjeti montaže",
+    "radovi": "Radovi",
+    "ponuda": "Ponuda",
+    "stepOf": "Korak {n} od 4",
+    "next": "Dalje: {step}",
+    "back": "Natrag",
+    "saveExit": "Spremi i izađi"
+  },
+  "common": {
+    "save": "Spremi",
+    "saved": "Spremljeno",
+    "cancel": "Odustani",
+    "confirm": "Potvrdi",
+    "optional": "neobavezno",
+    "delete": "Ukloni",
+    "close": "Zatvori",
+    "done": "Gotovo",
+    "sampleData": "Primjer podataka"
+  },
   "ai": {
     "tag": "AI",
     "filledBanner": "AI je popunio polja označena ljubičasto.",
@@ -39,10 +71,14 @@
     "subtitle": "Ime, telefon i adresa. E-pošta po želji.",
     "aiTitle": "Izdiktiraj ili zalijepi poruku kupca",
     "aiText": "AI izvuče ime, telefon, e-poštu i adresu. Ti potvrdiš.",
-    "name": "Ime i prezime", "namePh": "npr. Ana Novak",
-    "phone": "Telefon", "phonePh": "09x xxx xxxx",
-    "email": "E-pošta", "emailPh": "ime@domena.hr",
-    "address": "Adresa objekta", "addressPh": "Ulica i broj, mjesto",
+    "name": "Ime i prezime",
+    "namePh": "npr. Ana Novak",
+    "phone": "Telefon",
+    "phonePh": "09x xxx xxxx",
+    "email": "E-pošta",
+    "emailPh": "ime@domena.hr",
+    "address": "Adresa objekta",
+    "addressPh": "Ulica i broj, mjesto",
     "myLocation": "Moja lokacija"
   },
   "conditions": {
@@ -54,22 +90,39 @@
     "extrasDetail": "ide u ponudu kao zasebna stavka.",
     "resetStandard": "Sve standardno",
     "useQ": "Za što kupac koristi klimu?",
-    "use": { "cooling": "Hlađenje", "supplementary": "Dogrijavanje", "main": "Glavno grijanje" },
+    "use": {
+      "cooling": "Hlađenje",
+      "supplementary": "Dogrijavanje",
+      "main": "Glavno grijanje"
+    },
     "mainHint": "U Radovima predlažemo modele jače u grijanju i jednu klasu više.",
     "accessQ": "Vanjska jedinica dostupna s tla, balkona ili ljestava?",
-    "access": { "ground": "Da", "crane": "Dizalica", "rope": "Alpinist" },
-    "pipeQ": "Cijevi do 4 m po jedinici?", "pipeLonger": "Duže", "pipeMetres": "Ukupno dodatnih metara",
-    "wallQ": "Zid do 40 cm debljine?", "wallThicker": "Deblji",
-    "pumpQ": "Kondenzat odlazi sam (slobodni pad)?", "pumpNeeded": "Treba pumpa",
-    "circuitQ": "Slobodan osigurač u razvodnom ormariću?", "circuitNew": "Ne, novi krug",
-    "oldQ": "Stara klima za demontažu?", "oldCount": "Koliko komada",
-    "multiQ": "Jedna vanjska jedinica za više prostorija?", "multiYes": "Da, multi split",
+    "access": {
+      "ground": "Da",
+      "crane": "Dizalica",
+      "rope": "Alpinist"
+    },
+    "pipeQ": "Cijevi do 4 m po jedinici?",
+    "pipeLonger": "Duže",
+    "pipeMetres": "Ukupno dodatnih metara",
+    "wallQ": "Zid do 40 cm debljine?",
+    "wallThicker": "Deblji",
+    "pumpQ": "Kondenzat odlazi sam (slobodni pad)?",
+    "pumpNeeded": "Treba pumpa",
+    "circuitQ": "Slobodan osigurač u razvodnom ormariću?",
+    "circuitNew": "Ne, novi krug",
+    "oldQ": "Stara klima za demontažu?",
+    "oldCount": "Koliko komada",
+    "multiQ": "Jedna vanjska jedinica za više prostorija?",
+    "multiYes": "Da, multi split",
     "multiHint": "Radove i dalje biraš po prostoriji; kombinaciju s vanjskom jedinicom potvrđuješ prije montaže.",
-    "yes": "Da", "no": "Ne",
+    "yes": "Da",
+    "no": "Ne",
     "inQuote": "+{amount} u ponudi",
     "permitTitle": "Stan, zgrada ili zaštićena fasada?",
     "permitText": "Vanjska jedinica može trebati suglasnost suvlasnika ili konzervatora. Provjeri s kupcem prije montaže.",
-    "note": "Bilješka", "notePh": "npr. vanjska jedinica na balkonu, 3. kat"
+    "note": "Bilješka",
+    "notePh": "npr. vanjska jedinica na balkonu, 3. kat"
   },
   "rooms": {
     "title": "Radovi",
@@ -100,8 +153,20 @@
     "mainHeatingText": "Predlažemo modele jače u grijanju.",
     "bumpAll": "Povećaj sve za klasu",
     "summary": "{rooms, plural, one {# prostorija} few {# prostorije} other {# prostorija}} · {models} modela u ponudi",
-    "presets": { "bedroom": "Spavaća soba", "kids": "Dječja soba", "living": "Dnevni boravak", "kitchen": "Kuhinja", "office": "Ured", "attic": "Potkrovlje" },
-    "tags": { "recommended": "Preporuka", "cheapest": "Najpovoljnije", "premium": "Premium", "heating": "Za grijanje" },
+    "presets": {
+      "bedroom": "Spavaća soba",
+      "kids": "Dječja soba",
+      "living": "Dnevni boravak",
+      "kitchen": "Kuhinja",
+      "office": "Ured",
+      "attic": "Potkrovlje"
+    },
+    "tags": {
+      "recommended": "Preporuka",
+      "cheapest": "Najpovoljnije",
+      "premium": "Premium",
+      "heating": "Za grijanje"
+    },
     "noRooms": "Još nema prostorija. Izdiktiraj ih ili dodaj ručno."
   },
   "quote": {
@@ -121,7 +186,12 @@
     "preview": "Kako kupac vidi",
     "sentBanner": "Poslano kupcu. Kad odabere, vidiš to u Projektima.",
     "chosenBanner": "Kupac je odabrao modele.",
-    "via": { "whatsapp": "WhatsApp", "email": "E-pošta", "sms": "SMS", "copy": "Kopiraj poveznicu" },
+    "via": {
+      "whatsapp": "WhatsApp",
+      "email": "E-pošta",
+      "sms": "SMS",
+      "copy": "Kopiraj poveznicu"
+    },
     "copied": "Poveznica kopirana",
     "sendHint": "Kupac dobiva poveznicu na ponudu sa slikama i bira model. Bez prijave.",
     "message": "Poštovani, šaljemo Vam ponudu za klima uređaje: {url}",
@@ -151,9 +221,17 @@
     "subtitle": "Odaberi dan i vrijeme. Kupcu pošalji potvrdu.",
     "day": "Dan",
     "slot": "Početak",
-    "slots": { "08:00": "Ujutro 08:00", "12:00": "Podne 12:00", "15:00": "Popodne 15:00" },
+    "slots": {
+      "08:00": "Ujutro 08:00",
+      "12:00": "Podne 12:00",
+      "15:00": "Popodne 15:00"
+    },
     "duration": "Trajanje",
-    "durations": { "half": "Pola dana", "full": "Cijeli dan", "two": "2 dana" },
+    "durations": {
+      "half": "Pola dana",
+      "full": "Cijeli dan",
+      "two": "2 dana"
+    },
     "estimate": "Procjena prema broju jedinica",
     "save": "Zakaži",
     "scheduledFor": "Montaža {date} u {time}"
@@ -161,13 +239,62 @@
   "settings": {
     "title": "Postavke",
     "subtitle": "Jednom, prije prve ponude. Sve ostalo Installo predlaže sam.",
-    "company": "Tvrtka", "name": "Naziv tvrtke", "taxId": "OIB", "contactName": "Kontakt osoba", "phone": "Telefon",
-    "pricing": "Cijene", "installPrice": "Standardna montaža po jedinici", "discount": "Tvoj rabat kod distributera (%)",
+    "company": "Tvrtka",
+    "name": "Naziv tvrtke",
+    "taxId": "OIB",
+    "contactName": "Kontakt osoba",
+    "phone": "Telefon",
+    "pricing": "Cijene",
+    "installPrice": "Standardna montaža po jedinici",
+    "discount": "Tvoj rabat kod distributera (%)",
     "extras": "Dodatni radovi",
-    "extra": { "crane": "Dizalica", "rope": "Alpinist", "pipePerMetre": "Dodatni metar cijevi", "pump": "Pumpa za kondenzat", "oldUnitRemoval": "Demontaža stare klime", "thickWall": "Zid deblji od 40 cm", "newCircuit": "Novi strujni krug" },
+    "extra": {
+      "crane": "Dizalica",
+      "rope": "Alpinist",
+      "pipePerMetre": "Dodatni metar cijevi",
+      "pump": "Pumpa za kondenzat",
+      "oldUnitRemoval": "Demontaža stare klime",
+      "thickWall": "Zid deblji od 40 cm",
+      "newCircuit": "Novi strujni krug"
+    },
     "brands": "Marke u ponudi",
     "brandsHint": "Installo predlaže samo modele ovih marki."
   },
-  "extras": { "crane": "Dizalica za vanjsku jedinicu", "rope": "Alpinist za vanjsku jedinicu", "pipe": "Dodatne cijevi, {qty} m", "thickWall": "Bušenje zida debljeg od 40 cm", "pump": "Pumpa za kondenzat", "newCircuit": "Novi strujni krug i osigurač", "oldUnit": "Demontaža stare klime, {qty} kom" },
-  "unit": { "model": "Model", "coolHeat": "Hlađenje / grijanje", "class": "Energetski razred", "noise": "Buka (najtiše)", "wifi": "Wi-Fi upravljanje", "warranty": "Jamstvo", "years": "{n} godina", "yes": "Da", "option": "Opcija", "forCustomer": "Za kupca, s PDV-om", "pictureNote": "Slike su crteži. U aplikaciji dolaze fotografije proizvođača iz kataloga." }
+  "extras": {
+    "crane": "Dizalica za vanjsku jedinicu",
+    "rope": "Alpinist za vanjsku jedinicu",
+    "pipe": "Dodatne cijevi, {qty} m",
+    "thickWall": "Bušenje zida debljeg od 40 cm",
+    "pump": "Pumpa za kondenzat",
+    "newCircuit": "Novi strujni krug i osigurač",
+    "oldUnit": "Demontaža stare klime, {qty} kom"
+  },
+  "unit": {
+    "model": "Model",
+    "coolHeat": "Hlađenje / grijanje",
+    "class": "Energetski razred",
+    "noise": "Buka (najtiše)",
+    "wifi": "Wi-Fi upravljanje",
+    "warranty": "Jamstvo",
+    "years": "{n} godina",
+    "yes": "Da",
+    "option": "Opcija",
+    "forCustomer": "Za kupca, s PDV-om",
+    "pictureNote": "Slike su crteži. U aplikaciji dolaze fotografije proizvođača iz kataloga."
+  },
+  "auth": {
+    "title": "Prijava u Installo",
+    "subtitle": "Ponude za klima uređaje u 4 koraka.",
+    "demo": "Demo prijava",
+    "demoHint": "Ulaziš kao Marko Horvat iz tvrtke Klima Horvat d.o.o. sa 6 primjera projekata u svim fazama. Podaci su izmišljeni.",
+    "or": "ili",
+    "email": "E-pošta",
+    "emailPh": "ime@tvrtka.hr",
+    "emailLogin": "Pošalji poveznicu za prijavu",
+    "soon": "Prava prijava (Supabase) dolazi u sljedećem koraku.",
+    "signOut": "Odjava",
+    "resetDemo": "Vrati demo podatke",
+    "resetConfirm": "Vratiti sve demo projekte na početno stanje? Tvoje izmjene u demo računu se brišu.",
+    "demoBadge": "Demo"
+  }
 }

@@ -11,6 +11,11 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
+Open it and press **Demo prijava**: you are signed in as Marko Horvat of the
+demo company with six sample projects in every stage (draft, sent, customer
+chose, scheduled). "Vrati demo podatke" in the user menu (sidebar, or
+Postavke on a phone) puts the demo back to the start.
+
 No setup needed: with no `DATABASE_URL` the app uses an embedded Postgres
 (PGlite) in `./.data` and fills it with demo data (company "Klima Horvat
 d.o.o.", sample catalog, one sample project). Delete `./.data` to start over.
@@ -62,6 +67,6 @@ messages/        UI text, Croatian first
 
 ## Not in this slice yet
 
-Login and multiple companies (Supabase Auth), real catalog data and photos,
+Real login (Supabase Auth; the demo login and signed session are in place), real catalog data and photos,
 quote PDF, offline drafts and photo queue, week calendar and crews,
 installation passport (QR), heat pumps. Catalog prices are SAMPLE values.

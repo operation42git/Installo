@@ -39,6 +39,22 @@ export const companies = pgTable("companies", {
   ...ts,
 });
 
+/**
+ * People who sign in. One user belongs to one company for now (solo
+ * installer = one user; teams add more users and roles later). Login itself
+ * (demo button now, Supabase Auth later) only has to resolve to a user id.
+ */
+export const users = pgTable("users", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull().references(() => companies.id),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  role: text("role").$type<"owner" | "member">().notNull().default("owner"),
+  isDemo: boolean("is_demo").notNull().default(false),
+  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+  ...ts,
+});
+
 /** Catalog: product series (shared across companies, maintained by Installo). */
 export const series = pgTable("series", {
   id: text("id").primaryKey(),
@@ -129,6 +145,7 @@ export const rooms = pgTable("rooms", {
 });
 
 export type Company = typeof companies.$inferSelect;
+export type User = typeof users.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Room = typeof rooms.$inferSelect;
 export type Series = typeof series.$inferSelect;

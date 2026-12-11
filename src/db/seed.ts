@@ -1,9 +1,10 @@
-import { count } from "drizzle-orm";
-import { DEFAULT_CONDITIONS } from "@/domain/conditions";
+import { count, eq, inArray } from "drizzle-orm";
+import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
 import * as s from "./schema";
 import type { DB } from "./client";
 
 export const DEMO_COMPANY_ID = "demo-company";
+export const DEMO_USER_ID = "demo-user";
 
 /**
  * SAMPLE catalog taken from the simple prototype (v0.4). Prices are gross
@@ -31,30 +32,38 @@ const SERIES = [
     tagline: { hr: "Najniža cijena, Wi-Fi modul", en: "Lowest price, Wi-Fi module" }, colors: ["Bijela"] },
 ];
 
+const DEMO_SETTINGS: s.CompanySettings = {
+  installPrice: 35000,
+  extras: { crane: 16000, rope: 22000, pipePerMetre: 3000, pump: 12000, oldUnitRemoval: 8000, thickWall: 6000, newCircuit: 15000 },
+  distributorDiscountBp: 1800,
+  installCostBp: 4500,
+  brands: ["Daikin", "Mitsubishi Electric", "Samsung", "Gree"],
+  quoteValidDays: 15,
+};
+
+/** Runs on every start: creates whatever is missing, never overwrites. */
 export async function seed(db: DB) {
-  const [{ n }] = await db.select({ n: count() }).from(s.companies);
-  if (n > 0) return;
+  const [{ n: seriesCount }] = await db.select({ n: count() }).from(s.series);
+  if (seriesCount === 0) await seedCatalog(db);
 
-  await db.insert(s.companies).values({
-    id: DEMO_COMPANY_ID,
-    name: "Klima Horvat d.o.o.",
-    taxId: "12345678901",
-    contactName: "Marko Horvat",
-    phone: "098 111 2233",
-    email: "info@klima-horvat.example",
-    country: "HR",
-    currency: "EUR",
-    locale: "hr",
-    settings: {
-      installPrice: 35000,
-      extras: { crane: 16000, rope: 22000, pipePerMetre: 3000, pump: 12000, oldUnitRemoval: 8000, thickWall: 6000, newCircuit: 15000 },
-      distributorDiscountBp: 1800,
-      installCostBp: 4500,
-      brands: ["Daikin", "Mitsubishi Electric", "Samsung", "Gree"],
-      quoteValidDays: 15,
-    },
-  });
+  const [company] = await db.select().from(s.companies).where(eq(s.companies.id, DEMO_COMPANY_ID));
+  if (!company) {
+    await db.insert(s.companies).values({
+      id: DEMO_COMPANY_ID, name: "Klima Horvat d.o.o.", taxId: "12345678901", contactName: "Marko Horvat",
+      phone: "098 111 2233", email: "info@klima-horvat.example", country: "HR", currency: "EUR", locale: "hr",
+      settings: DEMO_SETTINGS,
+    });
+    await seedDemoProjects(db);
+  }
+  const [user] = await db.select().from(s.users).where(eq(s.users.id, DEMO_USER_ID));
+  if (!user) {
+    await db.insert(s.users).values({
+      id: DEMO_USER_ID, companyId: DEMO_COMPANY_ID, name: "Marko Horvat", email: "demo@installo.example", role: "owner", isDemo: true,
+    });
+  }
+}
 
+async function seedCatalog(db: DB) {
   for (const x of SERIES) {
     await db.insert(s.series).values({
       id: x.id, brand: x.brand, name: x.name, energyClass: x.cls, noiseDb: x.db, wifi: x.wifi,
@@ -72,25 +81,113 @@ export async function seed(db: DB) {
       });
     }
   }
+}
 
-  // One finished example project so the list is not empty.
-  await db.insert(s.projects).values({
-    id: "demo-kovacic",
-    companyId: DEMO_COMPANY_ID,
-    status: "sent",
-    lastStep: "ponuda",
-    customerName: "Ivan Kovačić",
-    customerPhone: "098 765 4321",
-    siteAddress: "Žnjan 5, 21000 Split",
-    conditions: { ...DEFAULT_CONDITIONS, access: "crane" },
-    quoteNumber: "P-2026-001",
-    shareToken: "demo7Kq2",
-    sentAt: new Date(),
-    sentVia: "whatsapp",
-  });
-  await db.insert(s.rooms).values([
-    { id: "demo-r1", projectId: "demo-kovacic", sort: 0, name: "Dnevni boravak", kw: 3.5, m2: 32, offered: ["daikin-perfera", "gree-pular", "mitsubishi-ln"] },
-    { id: "demo-r2", projectId: "demo-kovacic", sort: 1, name: "Spavaća soba", kw: 2.5, m2: 14, offered: ["daikin-perfera", "gree-pular"] },
-  ]);
-  await db.update(s.companies).set({ quoteSeq: 1 });
+/* ---------- demo projects: one in every state, dates relative to today ---------- */
+
+const day = 86_400_000;
+const ago = (days: number, hours = 0) => new Date(Date.now() - days * day - hours * 3_600_000);
+const isoIn = (days: number) => {
+  const d = new Date(Date.now() + days * day);
+  if (d.getDay() === 0) d.setDate(d.getDate() + 1); // no Sundays
+  return d.toISOString().slice(0, 10);
+};
+const P = ["daikin-perfera", "gree-pular", "mitsubishi-ln"];
+const H = ["daikin-perfera", "mitsubishi-ay", "mitsubishi-ln"];
+
+type DemoRoom = { name: string; kw: number; m2?: number; sunny?: boolean; offered?: string[]; chosen?: string };
+type DemoProject = {
+  id: string; name: string; phone: string; email?: string; address: string; status: s.ProjectStatus; lastStep: string;
+  updated: Date; conditions?: Partial<Conditions>; rooms: DemoRoom[]; note?: string;
+  sentDaysAgo?: number; install?: { inDays: number; slot: "08:00" | "12:00" | "15:00"; duration: "half" | "full" | "two" };
+};
+
+const DEMO: DemoProject[] = [
+  {
+    id: "demo-kovacic", name: "Ivan Kovačić", phone: "098 765 4321", email: "ivan.kovacic@primjer.hr", address: "Žnjan 5, 21000 Split",
+    status: "sent", lastStep: "ponuda", updated: ago(2), sentDaysAgo: 2, conditions: { access: "crane" },
+    note: "Kuća, vanjske jedinice na krovu garaže.",
+    rooms: [
+      { name: "Dnevni boravak", kw: 3.5, m2: 32, offered: P },
+      { name: "Spavaća soba", kw: 2.5, m2: 14, offered: ["daikin-perfera", "gree-pular"] },
+      { name: "Dječja soba", kw: 2.0, m2: 11, offered: ["daikin-perfera", "gree-pular"] },
+    ],
+  },
+  {
+    id: "demo-babic", name: "Marija Babić", phone: "095 112 2334", address: "Trnjanska 40, 10000 Zagreb",
+    status: "chosen", lastStep: "ponuda", updated: ago(0, 3), sentDaysAgo: 3,
+    rooms: [{ name: "Dnevni boravak", kw: 3.5, m2: 28, offered: P, chosen: "daikin-perfera" }],
+  },
+  {
+    id: "demo-peric", name: "Tomislav Perić", phone: "091 556 7788", email: "tperic@primjer.hr", address: "Perkovčeva 12, 10430 Samobor",
+    status: "scheduled", lastStep: "ponuda", updated: ago(1), sentDaysAgo: 6, install: { inDays: 3, slot: "08:00", duration: "half" },
+    conditions: { pipeOver: true, pipeExtraMetres: 4 },
+    rooms: [
+      { name: "Dnevni boravak", kw: 5.0, m2: 40, sunny: true, offered: P, chosen: "mitsubishi-ln" },
+      { name: "Spavaća soba", kw: 2.5, m2: 15, offered: P, chosen: "mitsubishi-ln" },
+    ],
+  },
+  {
+    id: "demo-juric", name: "Petra Jurić", phone: "099 321 4455", email: "petra@juric-ured.example", address: "Zagrebačka 77, 10410 Velika Gorica",
+    status: "draft", lastStep: "radovi", updated: ago(0, 1), conditions: { heatingUse: "main", newCircuit: true },
+    note: "Poslovni prostor, grijanje zimi glavno.",
+    rooms: [
+      { name: "Ured", kw: 3.5, m2: 22, offered: H },
+      { name: "Sala za sastanke", kw: 5.0, m2: 35, offered: [] },
+    ],
+  },
+  {
+    id: "demo-maric", name: "Luka Marić", phone: "092 445 9900", address: "Korzo 3, 51000 Rijeka",
+    status: "draft", lastStep: "kontakt", updated: ago(0, 0.2), rooms: [],
+  },
+  {
+    id: "demo-horvat", name: "Ana Horvat", phone: "098 223 3445", email: "ana.horvat@primjer.hr", address: "Put Bokanjca 18, 23000 Zadar",
+    status: "sent", lastStep: "ponuda", updated: ago(6), sentDaysAgo: 6,
+    conditions: { access: "rope", oldUnit: true, oldUnitCount: 2, condensatePump: true },
+    rooms: [
+      { name: "Dnevni boravak", kw: 5.0, m2: 45, offered: P },
+      { name: "Kuhinja", kw: 2.5, m2: 16, offered: ["gree-pular", "daikin-comfora"] },
+      { name: "Spavaća soba", kw: 2.5, m2: 14, offered: ["daikin-perfera", "gree-pular"] },
+      { name: "Potkrovlje", kw: 3.5, m2: 24, sunny: true, offered: ["daikin-perfera", "mitsubishi-ay"] },
+    ],
+  },
+];
+
+async function seedDemoProjects(db: DB) {
+  let seq = 0;
+  for (const d of DEMO) {
+    const sent = d.sentDaysAgo !== undefined;
+    if (sent) seq++;
+    await db.insert(s.projects).values({
+      id: d.id, companyId: DEMO_COMPANY_ID, status: d.status, lastStep: d.lastStep,
+      customerName: d.name, customerPhone: d.phone, customerEmail: d.email ?? "", siteAddress: d.address,
+      conditions: { ...DEFAULT_CONDITIONS, ...d.conditions }, note: d.note ?? "",
+      quoteNumber: sent ? `P-${new Date().getFullYear()}-${String(seq).padStart(3, "0")}` : null,
+      shareToken: sent ? `demo-${d.id.slice(5)}` : null,
+      sentAt: sent ? ago(d.sentDaysAgo!) : null, sentVia: sent ? "whatsapp" : null,
+      chosenAt: d.rooms.some((r) => r.chosen) ? ago(0, 4) : null,
+      installDate: d.install ? isoIn(d.install.inDays) : null, installSlot: d.install?.slot ?? null,
+      installDuration: d.install?.duration ?? null,
+      createdAt: ago((d.sentDaysAgo ?? 0) + 1), updatedAt: d.updated,
+    });
+    let sort = 0;
+    for (const r of d.rooms) {
+      await db.insert(s.rooms).values({
+        id: `${d.id}-r${sort}`, projectId: d.id, sort: sort++, name: r.name, kw: r.kw, m2: r.m2 ?? null,
+        sunny: r.sunny ?? false, offered: r.offered ?? [], chosen: r.chosen ?? null,
+      });
+    }
+  }
+  await db.update(s.companies).set({ quoteSeq: seq }).where(eq(s.companies.id, DEMO_COMPANY_ID));
+}
+
+/** Puts the demo company back to the seeded state (projects and settings). */
+export async function resetDemo(db: DB) {
+  const ps = await db.select({ id: s.projects.id }).from(s.projects).where(eq(s.projects.companyId, DEMO_COMPANY_ID));
+  if (ps.length) {
+    await db.delete(s.rooms).where(inArray(s.rooms.projectId, ps.map((p) => p.id)));
+    await db.delete(s.projects).where(eq(s.projects.companyId, DEMO_COMPANY_ID));
+  }
+  await db.update(s.companies).set({ settings: DEMO_SETTINGS, name: "Klima Horvat d.o.o." }).where(eq(s.companies.id, DEMO_COMPANY_ID));
+  await seedDemoProjects(db);
 }

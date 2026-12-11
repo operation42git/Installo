@@ -1,9 +1,41 @@
 {
-  "app": { "name": "Installo", "tagline": "Air-conditioning quotes in 4 steps" },
-  "nav": { "projects": "Projects", "settings": "Settings", "newQuote": "New quote", "language": "Language" },
-  "status": { "draft": "Draft", "sent": "Sent", "chosen": "Customer chose", "scheduled": "Scheduled" },
-  "steps": { "kontakt": "Contact", "uvjeti": "Install conditions", "radovi": "Rooms & units", "ponuda": "Quote", "stepOf": "Step {n} of 4", "next": "Next: {step}", "back": "Back", "saveExit": "Save and exit" },
-  "common": { "save": "Save", "saved": "Saved", "cancel": "Cancel", "confirm": "Confirm", "optional": "optional", "delete": "Remove", "close": "Close", "done": "Done", "sampleData": "Sample data" },
+  "app": {
+    "name": "Installo",
+    "tagline": "Air-conditioning quotes in 4 steps"
+  },
+  "nav": {
+    "projects": "Projects",
+    "settings": "Settings",
+    "newQuote": "New quote",
+    "language": "Language"
+  },
+  "status": {
+    "draft": "Draft",
+    "sent": "Sent",
+    "chosen": "Customer chose",
+    "scheduled": "Scheduled"
+  },
+  "steps": {
+    "kontakt": "Contact",
+    "uvjeti": "Install conditions",
+    "radovi": "Rooms & units",
+    "ponuda": "Quote",
+    "stepOf": "Step {n} of 4",
+    "next": "Next: {step}",
+    "back": "Back",
+    "saveExit": "Save and exit"
+  },
+  "common": {
+    "save": "Save",
+    "saved": "Saved",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "optional": "optional",
+    "delete": "Remove",
+    "close": "Close",
+    "done": "Done",
+    "sampleData": "Sample data"
+  },
   "ai": {
     "tag": "AI",
     "filledBanner": "AI filled the fields marked in purple.",
@@ -39,10 +71,14 @@
     "subtitle": "Name, phone and address. Email is optional.",
     "aiTitle": "Dictate or paste the customer's message",
     "aiText": "AI extracts name, phone, email and address. You confirm.",
-    "name": "Full name", "namePh": "e.g. Ana Novak",
-    "phone": "Phone", "phonePh": "09x xxx xxxx",
-    "email": "Email", "emailPh": "name@domain.com",
-    "address": "Site address", "addressPh": "Street and number, town",
+    "name": "Full name",
+    "namePh": "e.g. Ana Novak",
+    "phone": "Phone",
+    "phonePh": "09x xxx xxxx",
+    "email": "Email",
+    "emailPh": "name@domain.com",
+    "address": "Site address",
+    "addressPh": "Street and number, town",
     "myLocation": "My location"
   },
   "conditions": {
@@ -54,22 +90,39 @@
     "extrasDetail": "goes on the quote as a separate line.",
     "resetStandard": "All standard",
     "useQ": "What will the customer use it for?",
-    "use": { "cooling": "Cooling", "supplementary": "Supplementary heating", "main": "Main heating" },
+    "use": {
+      "cooling": "Cooling",
+      "supplementary": "Supplementary heating",
+      "main": "Main heating"
+    },
     "mainHint": "In Rooms we suggest stronger heating models and one class up.",
     "accessQ": "Outdoor unit reachable from the ground, a balcony or a ladder?",
-    "access": { "ground": "Yes", "crane": "Crane", "rope": "Rope access" },
-    "pipeQ": "Pipes up to 4 m per unit?", "pipeLonger": "Longer", "pipeMetres": "Total extra metres",
-    "wallQ": "Wall up to 40 cm thick?", "wallThicker": "Thicker",
-    "pumpQ": "Condensate drains by gravity?", "pumpNeeded": "Needs a pump",
-    "circuitQ": "Free breaker in the fuse box?", "circuitNew": "No, new circuit",
-    "oldQ": "Old unit to remove?", "oldCount": "How many",
-    "multiQ": "One outdoor unit for several rooms?", "multiYes": "Yes, multi split",
+    "access": {
+      "ground": "Yes",
+      "crane": "Crane",
+      "rope": "Rope access"
+    },
+    "pipeQ": "Pipes up to 4 m per unit?",
+    "pipeLonger": "Longer",
+    "pipeMetres": "Total extra metres",
+    "wallQ": "Wall up to 40 cm thick?",
+    "wallThicker": "Thicker",
+    "pumpQ": "Condensate drains by gravity?",
+    "pumpNeeded": "Needs a pump",
+    "circuitQ": "Free breaker in the fuse box?",
+    "circuitNew": "No, new circuit",
+    "oldQ": "Old unit to remove?",
+    "oldCount": "How many",
+    "multiQ": "One outdoor unit for several rooms?",
+    "multiYes": "Yes, multi split",
     "multiHint": "You still pick units per room; the outdoor unit combination is confirmed before installation.",
-    "yes": "Yes", "no": "No",
+    "yes": "Yes",
+    "no": "No",
     "inQuote": "+{amount} on the quote",
     "permitTitle": "Flat, apartment block or protected facade?",
     "permitText": "The outdoor unit may need the co-owners' or the conservation office's consent. Check with the customer before installing.",
-    "note": "Note", "notePh": "e.g. outdoor unit on the balcony, 3rd floor"
+    "note": "Note",
+    "notePh": "e.g. outdoor unit on the balcony, 3rd floor"
   },
   "rooms": {
     "title": "Rooms & units",
@@ -100,8 +153,20 @@
     "mainHeatingText": "We suggest stronger heating models.",
     "bumpAll": "One class up for all",
     "summary": "{rooms, plural, one {# room} other {# rooms}} · {models} models on quote",
-    "presets": { "bedroom": "Bedroom", "kids": "Kids' room", "living": "Living room", "kitchen": "Kitchen", "office": "Office", "attic": "Attic" },
-    "tags": { "recommended": "Recommended", "cheapest": "Best price", "premium": "Premium", "heating": "For heating" },
+    "presets": {
+      "bedroom": "Bedroom",
+      "kids": "Kids' room",
+      "living": "Living room",
+      "kitchen": "Kitchen",
+      "office": "Office",
+      "attic": "Attic"
+    },
+    "tags": {
+      "recommended": "Recommended",
+      "cheapest": "Best price",
+      "premium": "Premium",
+      "heating": "For heating"
+    },
     "noRooms": "No rooms yet. Dictate them or add them by hand."
   },
   "quote": {
@@ -121,7 +186,12 @@
     "preview": "Customer view",
     "sentBanner": "Sent to the customer. When they choose, you see it in Projects.",
     "chosenBanner": "The customer has chosen.",
-    "via": { "whatsapp": "WhatsApp", "email": "Email", "sms": "SMS", "copy": "Copy link" },
+    "via": {
+      "whatsapp": "WhatsApp",
+      "email": "Email",
+      "sms": "SMS",
+      "copy": "Copy link"
+    },
     "copied": "Link copied",
     "sendHint": "The customer gets a link with pictures and picks a model. No login.",
     "message": "Hello, here is your air-conditioning quote: {url}",
@@ -151,9 +221,17 @@
     "subtitle": "Pick a day and time. Send the customer a confirmation.",
     "day": "Day",
     "slot": "Start",
-    "slots": { "08:00": "Morning 08:00", "12:00": "Noon 12:00", "15:00": "Afternoon 15:00" },
+    "slots": {
+      "08:00": "Morning 08:00",
+      "12:00": "Noon 12:00",
+      "15:00": "Afternoon 15:00"
+    },
     "duration": "Duration",
-    "durations": { "half": "Half day", "full": "Full day", "two": "2 days" },
+    "durations": {
+      "half": "Half day",
+      "full": "Full day",
+      "two": "2 days"
+    },
     "estimate": "Estimated from the number of units",
     "save": "Schedule",
     "scheduledFor": "Installation {date} at {time}"
@@ -161,13 +239,62 @@
   "settings": {
     "title": "Settings",
     "subtitle": "Once, before your first quote. Installo suggests everything else.",
-    "company": "Company", "name": "Company name", "taxId": "Tax ID (OIB)", "contactName": "Contact person", "phone": "Phone",
-    "pricing": "Prices", "installPrice": "Standard installation per unit", "discount": "Your distributor discount (%)",
+    "company": "Company",
+    "name": "Company name",
+    "taxId": "Tax ID (OIB)",
+    "contactName": "Contact person",
+    "phone": "Phone",
+    "pricing": "Prices",
+    "installPrice": "Standard installation per unit",
+    "discount": "Your distributor discount (%)",
     "extras": "Extra work",
-    "extra": { "crane": "Crane", "rope": "Rope access", "pipePerMetre": "Extra metre of pipe", "pump": "Condensate pump", "oldUnitRemoval": "Old unit removal", "thickWall": "Wall over 40 cm", "newCircuit": "New power circuit" },
+    "extra": {
+      "crane": "Crane",
+      "rope": "Rope access",
+      "pipePerMetre": "Extra metre of pipe",
+      "pump": "Condensate pump",
+      "oldUnitRemoval": "Old unit removal",
+      "thickWall": "Wall over 40 cm",
+      "newCircuit": "New power circuit"
+    },
     "brands": "Brands to offer",
     "brandsHint": "Installo suggests only models from these brands."
   },
-  "extras": { "crane": "Crane for the outdoor unit", "rope": "Rope access for the outdoor unit", "pipe": "Extra pipe, {qty} m", "thickWall": "Drilling a wall over 40 cm", "pump": "Condensate pump", "newCircuit": "New power circuit and breaker", "oldUnit": "Old unit removal, {qty} pcs" },
-  "unit": { "model": "Model", "coolHeat": "Cooling / heating", "class": "Energy class", "noise": "Noise (quietest)", "wifi": "Wi-Fi control", "warranty": "Warranty", "years": "{n} years", "yes": "Yes", "option": "Optional", "forCustomer": "Customer price incl. VAT", "pictureNote": "Pictures are drawings. The app will show manufacturer photos from the catalog." }
+  "extras": {
+    "crane": "Crane for the outdoor unit",
+    "rope": "Rope access for the outdoor unit",
+    "pipe": "Extra pipe, {qty} m",
+    "thickWall": "Drilling a wall over 40 cm",
+    "pump": "Condensate pump",
+    "newCircuit": "New power circuit and breaker",
+    "oldUnit": "Old unit removal, {qty} pcs"
+  },
+  "unit": {
+    "model": "Model",
+    "coolHeat": "Cooling / heating",
+    "class": "Energy class",
+    "noise": "Noise (quietest)",
+    "wifi": "Wi-Fi control",
+    "warranty": "Warranty",
+    "years": "{n} years",
+    "yes": "Yes",
+    "option": "Optional",
+    "forCustomer": "Customer price incl. VAT",
+    "pictureNote": "Pictures are drawings. The app will show manufacturer photos from the catalog."
+  },
+  "auth": {
+    "title": "Sign in to Installo",
+    "subtitle": "Air-conditioning quotes in 4 steps.",
+    "demo": "Demo sign-in",
+    "demoHint": "You sign in as Marko Horvat of Klima Horvat d.o.o., with 6 sample projects in every stage. All data is made up.",
+    "or": "or",
+    "email": "Email",
+    "emailPh": "name@company.com",
+    "emailLogin": "Email me a sign-in link",
+    "soon": "Real sign-in (Supabase) comes in the next step.",
+    "signOut": "Sign out",
+    "resetDemo": "Reset demo data",
+    "resetConfirm": "Put all demo projects back to the start? Your changes in the demo account are deleted.",
+    "demoBadge": "Demo"
+  }
 }

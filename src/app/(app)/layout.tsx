@@ -1,10 +1,11 @@
 import { Snowflake } from "lucide-react";
-import { currentCompany } from "@/server/company";
+import { currentCompany, currentUser } from "@/server/company";
+import { UserMenu } from "@/components/app/user-menu";
 import { BottomNav, SidebarLinks } from "@/components/app/nav-links";
 import { LocaleSwitch } from "@/components/app/locale-switch";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const company = await currentCompany();
+  const [user, company] = await Promise.all([currentUser(), currentCompany()]);
   return (
     <div className="min-h-dvh md:pl-60">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r bg-background p-3 md:flex">
@@ -18,8 +19,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </div>
         </div>
         <SidebarLinks />
-        <div className="mt-auto px-2">
-          <LocaleSwitch />
+        <div className="mt-auto flex flex-col gap-3">
+          <UserMenu name={user.name} isDemo={user.isDemo} />
+          <div className="px-2.5"><LocaleSwitch /></div>
         </div>
       </aside>
       <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur md:hidden">
