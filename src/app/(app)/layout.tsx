@@ -1,0 +1,37 @@
+import { Snowflake } from "lucide-react";
+import { currentCompany } from "@/server/company";
+import { BottomNav, SidebarLinks } from "@/components/app/nav-links";
+import { LocaleSwitch } from "@/components/app/locale-switch";
+
+export default async function AppLayout({ children }: LayoutProps<"/">) {
+  const company = await currentCompany();
+  return (
+    <div className="min-h-dvh md:pl-60">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r bg-background p-3 md:flex">
+        <div className="mb-4 flex items-center gap-2 px-2 py-1.5">
+          <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-white">
+            <Snowflake className="size-4" />
+          </div>
+          <div className="flex min-w-0 flex-col leading-tight">
+            <span className="text-sm font-semibold">Installo</span>
+            <span className="truncate text-xs text-muted-foreground">{company.name}</span>
+          </div>
+        </div>
+        <SidebarLinks />
+        <div className="mt-auto px-2">
+          <LocaleSwitch />
+        </div>
+      </aside>
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur md:hidden">
+        <div className="flex size-7 items-center justify-center rounded-md bg-primary text-white">
+          <Snowflake className="size-3.5" />
+        </div>
+        <span className="text-sm font-semibold">Installo</span>
+        <span className="truncate text-xs text-muted-foreground">· {company.name}</span>
+        <LocaleSwitch className="ml-auto" />
+      </header>
+      <main className="pb-24 md:pb-10">{children}</main>
+      <BottomNav />
+    </div>
+  );
+}

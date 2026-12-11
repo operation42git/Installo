@@ -1,0 +1,257 @@
+"use server";
+import { and, eq, max } from "drizzle-orm";
+import { nanoid } from "nanoid";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getDb } from "@/db/client";
+import { companies, projects, rooms, type CompanySettings } from "@/db/schema";
+import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
+import { estimateKw, stepKw } from "@/domain/sizing";
+import { suggest } from "@/domain/suggest";
+import { extractContact, extractRooms } from "@/ai/extract";
+import { currentCompany } from "./company";
+import { getCatalog } from "./queries";
+
+/**
+ * Every action re-reads the current company and scopes writes to it, so the
+ * same code is safe once real login and many companies exist.
+ */
+async function ownProject(id: string) {
+  const company = await currentCompany();
+  const db = await getDb();
+  const [p] = await db.select().from(projects).where(and(eq(projects.id, id), eq(projects.companyId, company.id)));
+  if (!p) throw new Error("Project not found");
+  return { company, db, project: p };
+}
+
+async function touch(id: string, patch: Partial<typeof projects.$inferInsert> = {}) {
+  const db = await getDb();
+  await db.update(projects).set({ ...patch, updatedAt: new Date() }).where(eq(projects.id, id));
+}
+
+/* ---------- project ---------- */
+
+export async function createProject() {
+  const company = await currentCompany();
+  const db = await getDb();
+  const id = nanoid(10);
+  await db.insert(projects).values({ id, companyId: company.id, conditions: DEFAULT_CONDITIONS });
+  redirect(`/projekti/${id}/kontakt`);
+}
+
+const ContactInput = z.object({
+  customerName: z.string().trim().max(200),
+  customerPhone: z.string().trim().max(50),
+  customerEmail: z.string().trim().max(200),
+  siteAddress: z.string().trim().max(300),
+});
+
+export async function saveContact(id: string, input: z.infer<typeof ContactInput>, next?: string) {
+  await ownProject(id);
+  const data = ContactInput.parse(input);
+  await touch(id, { ...data, aiPending: {}, lastStep: next ? "uvjeti" : "kontakt" });
+  revalidatePath("/projekti");
+  if (next) redirect(next);
+}
+
+export async function aiContact(text: string) {
+  if (!text.trim()) return { data: {}, source: "local" as const };
+  return extractContact(text.slice(0, 4000));
+}
+
+/* ---------- conditions ---------- */
+
+const ConditionsInput = z.object({
+  heatingUse: z.enum(["cooling", "supplementary", "main"]),
+  access: z.enum(["ground", "crane", "rope"]),
+  pipeOver: z.boolean(),
+  pipeExtraMetres: z.number().int().min(1).max(100),
+  thickWall: z.boolean(),
+  condensatePump: z.boolean(),
+  newCircuit: z.boolean(),
+  oldUnit: z.boolean(),
+  oldUnitCount: z.number().int().min(1).max(20),
+  multiSplit: z.boolean(),
+});
+
+export async function saveConditions(id: string, c: Conditions, note: string) {
+  await ownProject(id);
+  await touch(id, { conditions: ConditionsInput.parse(c), note: note.slice(0, 2000), lastStep: "uvjeti" });
+}
+
+/* ---------- rooms ---------- */
+
+async function defaultOffer(projectId: string, kw: number) {
+  const { company, project } = await ownProject(projectId);
+  const { series } = await getCatalog(company);
+  const cands = series
+    .map((s) => ({ ...s, price: s.units.find((u) => u.kw === kw)?.price ?? 0 }))
+    .filter((s) => s.price > 0);
+  return suggest(cands, project.conditions.heatingUse, company.settings.brands).map((x) => x.id);
+}
+
+async function nextSort(projectId: string) {
+  const db = await getDb();
+  const [r] = await db.select({ m: max(rooms.sort) }).from(rooms).where(eq(rooms.projectId, projectId));
+  return (r?.m ?? -1) + 1;
+}
+
+export async function addRoom(projectId: string, name: string) {
+  await ownProject(projectId);
+  const db = await getDb();
+  const kw = 2.5;
+  await db.insert(rooms).values({
+    id: nanoid(10), projectId, name: name.slice(0, 80), kw, sort: await nextSort(projectId),
+    offered: await defaultOffer(projectId, kw),
+  });
+  await touch(projectId, { lastStep: "radovi" });
+  revalidatePath(`/projekti/${projectId}/radovi`);
+}
+
+export async function aiRooms(projectId: string, text: string) {
+  await ownProject(projectId);
+  const { data, source } = await extractRooms(text.slice(0, 4000));
+  const db = await getDb();
+  let sort = await nextSort(projectId);
+  for (const r of data) {
+    const kw = r.m2 ? estimateKw(r.m2) : 2.5;
+    await db.insert(rooms).values({
+      id: nanoid(10), projectId, name: r.name.slice(0, 80), kw, m2: r.m2 ?? null, sort: sort++,
+      aiPending: true, offered: await defaultOffer(projectId, kw),
+    });
+  }
+  await touch(projectId, { lastStep: "radovi" });
+  revalidatePath(`/projekti/${projectId}/radovi`);
+  return { count: data.length, source };
+}
+
+const RoomPatch = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  kw: z.number().optional(),
+  m2: z.number().min(0).max(10000).nullable().optional(),
+  sunny: z.boolean().optional(),
+  offered: z.array(z.string()).max(12).optional(),
+  aiPending: z.boolean().optional(),
+});
+
+export async function updateRoom(projectId: string, roomId: string, patch: z.infer<typeof RoomPatch>) {
+  await ownProject(projectId);
+  const p = RoomPatch.parse(patch);
+  if (p.kw !== undefined) p.kw = stepKw(p.kw, 0);
+  const db = await getDb();
+  await db.update(rooms).set({ ...p, updatedAt: new Date() }).where(and(eq(rooms.id, roomId), eq(rooms.projectId, projectId)));
+  await touch(projectId, { lastStep: "radovi" });
+  revalidatePath(`/projekti/${projectId}/radovi`);
+}
+
+export async function deleteRoom(projectId: string, roomId: string) {
+  await ownProject(projectId);
+  const db = await getDb();
+  await db.delete(rooms).where(and(eq(rooms.id, roomId), eq(rooms.projectId, projectId)));
+  revalidatePath(`/projekti/${projectId}/radovi`);
+}
+
+export async function confirmRooms(projectId: string) {
+  await ownProject(projectId);
+  const db = await getDb();
+  await db.update(rooms).set({ aiPending: false }).where(eq(rooms.projectId, projectId));
+  revalidatePath(`/projekti/${projectId}/radovi`);
+}
+
+/** Main heating: one class up for every room. */
+export async function bumpAllRooms(projectId: string) {
+  await ownProject(projectId);
+  const db = await getDb();
+  const rs = await db.select().from(rooms).where(eq(rooms.projectId, projectId));
+  for (const r of rs) await db.update(rooms).set({ kw: stepKw(r.kw, 1) }).where(eq(rooms.id, r.id));
+  revalidatePath(`/projekti/${projectId}/radovi`);
+}
+
+/* ---------- quote ---------- */
+
+export async function sendQuote(projectId: string, via: string) {
+  const { company, project, db } = await ownProject(projectId);
+  let { quoteNumber, shareToken } = project;
+  if (!quoteNumber) {
+    const seq = company.quoteSeq + 1;
+    await db.update(companies).set({ quoteSeq: seq }).where(eq(companies.id, company.id));
+    quoteNumber = `P-${new Date().getFullYear()}-${String(seq).padStart(3, "0")}`;
+  }
+  shareToken ??= nanoid(12);
+  await touch(projectId, {
+    quoteNumber, shareToken, sentVia: via, sentAt: new Date(), lastStep: "ponuda",
+    status: project.status === "draft" ? "sent" : project.status,
+  });
+  revalidatePath(`/projekti/${projectId}/ponuda`);
+  revalidatePath("/projekti");
+  return { shareToken, quoteNumber };
+}
+
+/* ---------- customer (public, by token) ---------- */
+
+export async function customerChoose(token: string, picks: Record<string, string>) {
+  const db = await getDb();
+  const [p] = await db.select().from(projects).where(eq(projects.shareToken, token));
+  if (!p) throw new Error("Not found");
+  const rs = await db.select().from(rooms).where(eq(rooms.projectId, p.id));
+  for (const r of rs) {
+    const pick = picks[r.id];
+    if (r.offered.length && (!pick || !r.offered.includes(pick))) throw new Error("Every room needs a choice");
+    if (pick) await db.update(rooms).set({ chosen: pick }).where(eq(rooms.id, r.id));
+  }
+  await db.update(projects).set({ status: p.status === "scheduled" ? "scheduled" : "chosen", chosenAt: new Date(), updatedAt: new Date() }).where(eq(projects.id, p.id));
+  revalidatePath("/projekti");
+  redirect(`/p/${token}/hvala`);
+}
+
+/* ---------- scheduling ---------- */
+
+const ScheduleInput = z.object({
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  slot: z.enum(["08:00", "12:00", "15:00"]),
+  duration: z.enum(["half", "full", "two"]),
+});
+
+export async function scheduleInstall(projectId: string, input: z.infer<typeof ScheduleInput>) {
+  await ownProject(projectId);
+  const s = ScheduleInput.parse(input);
+  await touch(projectId, { installDate: s.date, installSlot: s.slot, installDuration: s.duration, status: "scheduled" });
+  revalidatePath("/projekti");
+  redirect("/projekti");
+}
+
+/* ---------- settings ---------- */
+
+const SettingsInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  taxId: z.string().trim().max(30),
+  contactName: z.string().trim().max(200),
+  phone: z.string().trim().max(50),
+  installPrice: z.number().int().min(0),
+  distributorDiscountBp: z.number().int().min(0).max(9000),
+  extras: z.object({
+    crane: z.number().int().min(0), rope: z.number().int().min(0), pipePerMetre: z.number().int().min(0),
+    pump: z.number().int().min(0), oldUnitRemoval: z.number().int().min(0), thickWall: z.number().int().min(0),
+    newCircuit: z.number().int().min(0),
+  }),
+  brands: z.array(z.string()).min(1),
+});
+
+export async function saveSettings(input: z.infer<typeof SettingsInput>) {
+  const company = await currentCompany();
+  const s = SettingsInput.parse(input);
+  const settings: CompanySettings = {
+    ...company.settings, installPrice: s.installPrice, distributorDiscountBp: s.distributorDiscountBp,
+    extras: s.extras, brands: s.brands,
+  };
+  const db = await getDb();
+  await db.update(companies).set({ name: s.name, taxId: s.taxId, contactName: s.contactName, phone: s.phone, settings, updatedAt: new Date() }).where(eq(companies.id, company.id));
+  revalidatePath("/", "layout");
+}
+
+export async function setLocale(locale: "hr" | "en") {
+  const { cookies } = await import("next/headers");
+  (await cookies()).set("locale", locale, { path: "/", maxAge: 60 * 60 * 24 * 365 });
+  revalidatePath("/", "layout");
+}

@@ -1,0 +1,26 @@
+import { getTranslations } from "next-intl/server";
+import { StepBar } from "@/components/flow/step-bar";
+import { loadProject } from "@/server/load";
+import { ConditionsForm } from "./conditions-form";
+
+export async function generateMetadata() {
+  return { title: (await getTranslations("steps"))("uvjeti") };
+}
+
+export default async function UvjetiPage({ params }: PageProps<"/projekti/[id]/uvjeti">) {
+  const { id } = await params;
+  const { project, company, country } = await loadProject(id);
+  return (
+    <>
+      <StepBar projectId={id} current="uvjeti" customer={project.customerName} />
+      <ConditionsForm
+        projectId={id}
+        initial={project.conditions}
+        note={project.note}
+        prices={company.settings.extras}
+        currency={company.currency}
+        intlLocale={country.locale}
+      />
+    </>
+  );
+}
