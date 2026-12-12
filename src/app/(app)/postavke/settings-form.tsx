@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 
 type S = {
   name: string; taxId: string; contactName: string; phone: string; installPrice: number;
-  distributorDiscountBp: number; extras: ExtraPrices; brands: string[]; materials: MaterialSettings;
+  distributorDiscountBp: number; extras: ExtraPrices; brands: string[]; materials: MaterialSettings; includedPipeM: number;
 };
 
 const toUnits = (cents: number) => String(cents / 100);
@@ -53,6 +53,7 @@ export function SettingsForm({ initial, allBrands, currency }: { initial: S; all
         <span className="font-semibold">{t("pricing")}</span>
         {price(t("installPrice"), s.installPrice, (c) => upd({ installPrice: c }))}
         {price(t("discount"), s.distributorDiscountBp, (c) => upd({ distributorDiscountBp: c }), "%")}
+        {price(t("includedPipe"), s.includedPipeM * 100, (c) => upd({ includedPipeM: c / 100 }), "m")}
         <span className="mt-2 text-sm font-medium">{t("extras")}</span>
         {(Object.keys(s.extras) as (keyof ExtraPrices)[]).map((k) => price(t(`extra.${k}`), s.extras[k], (c) => upd({ extras: { ...s.extras, [k]: c } })))}
       </Card>
@@ -66,14 +67,6 @@ export function SettingsForm({ initial, allBrands, currency }: { initial: S; all
         </div>
         {price(tm("settings.allowance"), s.materials.allowanceBp, (c) => mat({ allowanceBp: Math.min(5000, c) }), "%")}
         {price(tm("settings.markup"), s.materials.markupBp, (c) => mat({ markupBp: c }), "%")}
-        <div className="flex items-center gap-3">
-          <Label htmlFor="stdPipe" className="flex-1 font-normal text-zinc-700">{tm("settings.stdPipe")}</Label>
-          <div className="relative w-32">
-            <Input id="stdPipe" inputMode="numeric" defaultValue={String(s.materials.stdPipeMetres)}
-              onBlur={(e) => mat({ stdPipeMetres: Math.min(50, Math.max(0, parseInt(e.target.value, 10) || 0)) })} className="pr-12 text-right" />
-            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">m</span>
-          </div>
-        </div>
         <span className="mt-2 text-sm font-medium">{tm("settings.prices")}</span>
         {MATERIAL_KEYS.map((k) => price(
           tm(`name.${k}`, { size: k in PIPE_SIZES ? PIPE_SIZES[k as keyof typeof PIPE_SIZES] : "" }),

@@ -4,6 +4,7 @@ import PDFDocument from "pdfkit";
 import { getFormatter, getTranslations } from "next-intl/server";
 import type { Company } from "@/db/schema";
 import type { CountryConfig } from "@/domain/tax";
+import { DEFAULT_INCLUDED_PIPE_M } from "@/domain/outdoor";
 import type { summarise } from "@/domain/quote";
 import { fmtKw, makeFmt } from "@/lib/format";
 import { fmtCents, materialName, materialQty } from "@/lib/materials";
@@ -145,7 +146,7 @@ export async function renderQuotePdf({ company, country, project, q, series }: I
   doc.font("B").fontSize(14).fillColor(C.blue).text(totalValue, M, ty + 9, { width: W - 10, align: "right" });
   doc.y = ty + 44;
   doc.font("R").fontSize(8.5).fillColor(C.muted)
-    .text((mat.length ? tm : tq)(mat.length ? "includesItemised" : "includes", { vat: country.vatLabel, days: company.settings.quoteValidDays }), M, doc.y, { width: W });
+    .text((mat.length ? tm : tq)(mat.length ? "includesItemised" : "includes", { m: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M, vat: country.vatLabel, days: company.settings.quoteValidDays }), M, doc.y, { width: W });
 
   // Footer on every page
   const range = doc.bufferedPageRange();

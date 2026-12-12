@@ -1,5 +1,6 @@
 import { extraLines, type Conditions, type ExtraPrices } from "./conditions";
 import { summariseMaterials, type MaterialEdits, type MaterialSettings } from "./materials";
+import { DEFAULT_INCLUDED_PIPE_M, extraPipeMetres } from "./outdoor";
 
 /**
  * Quote maths. All amounts are gross (VAT included) cents in the company's
@@ -13,6 +14,7 @@ export type QuoteRoom = {
   kw: number;
   offered: string[];
   chosen?: string | null;
+  pipeM?: number | null;
 };
 
 export type QuoteSettings = {
@@ -21,6 +23,7 @@ export type QuoteSettings = {
   distributorDiscountBp: number; // installer's purchase discount on list price
   installCostBp: number; // share of install price that is the installer's cost
   materials: MaterialSettings;
+  includedPipeM?: number; // pipe metres per indoor unit inside installPrice
 };
 
 export type PriceLookup = (seriesId: string, kw: number) => number | undefined;
@@ -32,8 +35,11 @@ export function optionTotal(lookup: PriceLookup, s: QuoteSettings, seriesId: str
 }
 
 export function summarise(rooms: QuoteRoom[], c: Conditions, s: QuoteSettings, lookup: PriceLookup, edits: MaterialEdits) {
-  const extras = extraLines(c, s.extras);
-  const materials = summariseMaterials(rooms, c, s.materials, edits);
+  const includedPipeM = s.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M;
+  const pipeExtra = extraPipeMetres(rooms.filter((r) => r.offered.length), includedPipeM);
+  // The "longer pipe" line is the work on the extra metres; their copper is in the material list.
+  const extras = extraLines(c, s.extras, pipeExtra);
+  const materials = summariseMaterials(rooms, c, s.materials, includedPipeM, edits);
   // Itemised material is charged on top; otherwise it sits inside the installation price.
   const materialsCharged = materials.itemised ? materials.total : 0;
   const extrasTotal = extras.reduce((a, x) => a + x.amount, 0) + materialsCharged;

@@ -26,6 +26,8 @@ export type CompanySettings = {
   quoteValidDays: number;
   /** Optional: rows saved before material existed get defaults (materialSettings()). */
   materials?: MaterialSettings;
+  /** Pipe metres per indoor unit covered by the standard installation price. */
+  includedPipeM?: number;
 };
 
 export const companies = pgTable("companies", {
@@ -85,6 +87,11 @@ export const units = pgTable(
     heatKw: real("heat_kw"),
     model: text("model").notNull(),
     r32MinM2: real("r32_min_m2"),
+    // Installation limits from the manufacturer's data; null = not known yet.
+    minPipeM: real("min_pipe_m"),
+    maxPipeM: real("max_pipe_m"),
+    maxHeightOutAboveM: real("max_height_out_above_m"), // outdoor unit higher than indoor
+    maxHeightOutBelowM: real("max_height_out_below_m"), // outdoor unit lower than indoor
     ...ts,
   },
   (t) => [uniqueIndex("units_series_kw").on(t.seriesId, t.kw)],
@@ -142,6 +149,10 @@ export const rooms = pgTable("rooms", {
   kw: real("kw").notNull().default(2.5),
   m2: real("m2"),
   sunny: boolean("sunny").notNull().default(false),
+  // Refrigerant run to the outdoor unit. pipe_m null = standard (within the
+  // company's included metres). height_m: + outdoor unit higher, - lower.
+  pipeM: real("pipe_m"),
+  heightM: real("height_m"),
   aiPending: boolean("ai_pending").notNull().default(false),
   offered: jsonb("offered").$type<string[]>().notNull().default([]),
   chosen: text("chosen"),

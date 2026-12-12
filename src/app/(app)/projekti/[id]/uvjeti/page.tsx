@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { DEFAULT_INCLUDED_PIPE_M } from "@/domain/outdoor";
 import { StepBar } from "@/components/flow/step-bar";
 import { loadProject } from "@/server/load";
 import { ConditionsForm } from "./conditions-form";
@@ -18,6 +19,7 @@ export default async function UvjetiPage({ params }: PageProps<"/projekti/[id]/u
         initial={project.conditions}
         note={project.note}
         prices={company.settings.extras}
+        includedPipeM={company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M}
         currency={company.currency}
         intlLocale={country.locale}
       />

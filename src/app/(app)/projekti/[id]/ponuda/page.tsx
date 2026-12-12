@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, CircleCheck, Eye, Lock, Send, Snowflake } from "lucide-react";
+import { ChevronLeft, CircleCheck, Eye, Lock, Send, Snowflake, TriangleAlert } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -7,6 +7,7 @@ import { StepBar } from "@/components/flow/step-bar";
 import { UnitPicture } from "@/components/unit-picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { accessWarning, DEFAULT_INCLUDED_PIPE_M, runIssues } from "@/domain/outdoor";
 import { summarise } from "@/domain/quote";
 import { fmtKw, makeFmt } from "@/lib/format";
 import { loadProjectWithCatalog } from "@/server/load";
@@ -20,14 +21,25 @@ export async function generateMetadata() {
 
 export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/ponuda">) {
   const { id } = await params;
-  const [t, ts, te, tcu, tn, tm] = await Promise.all([getTranslations("quote"), getTranslations("steps"), getTranslations("extras"), getTranslations("customer"), getTranslations("nav"), getTranslations("materials")]);
+  const [t, ts, te, tcu, tn, tr, tco, tm] = await Promise.all([getTranslations("quote"), getTranslations("steps"), getTranslations("extras"), getTranslations("customer"), getTranslations("nav"), getTranslations("rooms"), getTranslations("conditions"), getTranslations("materials")]);
   const { project, company, country, settings, catalog } = await loadProjectWithCatalog(id);
   const fmt = makeFmt(company.currency, country.locale);
   const q = summarise(project.rooms, project.conditions, settings, catalog.lookup, project.materials);
   const fmtC = fmtCents(company.currency, country.locale);
-  const includesArgs = { vat: country.vatLabel, days: company.settings.quoteValidDays };
+  const includesArgs = { m: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M, vat: country.vatLabel, days: company.settings.quoteValidDays };
   const includes = q.materials.itemised && q.materials.total > 0 ? tm("includesItemised", includesArgs) : t("includes", includesArgs);
   const seriesOf = (sid: string) => catalog.series.find((s) => s.id === sid);
+  // Installer-only warnings: offered units that cannot do the room's pipe run.
+  const runIssuesOf = (room: (typeof project.rooms)[number], sid: string) =>
+    runIssues(room, seriesOf(sid)?.units.find((u) => u.kw === room.kw));
+  const warnings = [
+    ...(accessWarning(project.conditions) ? [tco("accessWarn", { m: project.conditions.outdoorHeightM })] : []),
+    ...project.rooms.flatMap((r) => r.offered.flatMap((sid) => {
+      const issues = runIssuesOf(r, sid);
+      const sr = seriesOf(sid);
+      return issues.length ? [`${r.name}, ${sr?.brand} ${sr?.name}: ${issues.map((i) => tr(`issue.${i.kind}`, { value: i.value, limit: i.limit })).join(", ")}`] : [];
+    })),
+  ];
 
   return (
     <>
@@ -42,6 +54,17 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
             {project.status === "sent" ? <Send className="size-4 shrink-0 text-primary" /> : <CircleCheck className="size-4 shrink-0 text-success" />}
             <span className="flex-1">{project.status === "sent" ? t("sentBanner") : t("chosenBanner")}</span>
             {project.shareToken && <Button asChild size="sm" variant="outline" className="bg-white"><Link href={`/p/${project.shareToken}`} target="_blank"><Eye />{t("preview")}</Link></Button>}
+          </div>
+        )}
+
+        {warnings.length > 0 && (
+          <div className="flex gap-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+            <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" />
+            <div className="flex flex-col gap-1">
+              <b className="font-medium">{t("runWarnTitle")}</b>
+              <ul className="list-disc pl-4">{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
+              <Link href={`/projekti/${id}/radovi`} className="w-fit font-medium text-red-900 underline">{t("runWarnFix")}</Link>
+            </div>
           </div>
         )}
 

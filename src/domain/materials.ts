@@ -35,8 +35,6 @@ export type MaterialSettings = {
   onQuote: "itemised" | "included";
   /** Extra on lengths for cut-offs and waste, basis points (500 = 5 %). Pieces get none. */
   allowanceBp: number;
-  /** Pipe length per indoor unit in a standard job, before the "longer pipe" extra metres. */
-  stdPipeMetres: number;
   /** Installer's markup on material, basis points; cost = price / (1 + markup). */
   markupBp: number;
   prices: Record<MaterialKey, number>;
@@ -45,7 +43,6 @@ export type MaterialSettings = {
 export const DEFAULT_MATERIAL_SETTINGS: MaterialSettings = {
   onQuote: "itemised",
   allowanceBp: 500,
-  stdPipeMetres: 4,
   markupBp: 3000,
   prices: Object.fromEntries(MATERIAL_KEYS.map((k) => [k, 0])) as Record<MaterialKey, number>,
 };
@@ -79,18 +76,19 @@ export type MaterialLine = {
   removed: boolean;
 };
 
-type Room = { kw: number; offered: string[] };
+/** pipeM: the room's measured run; null/undefined = a standard run (the included metres). */
+type Room = { kw: number; offered: string[]; pipeM?: number | null };
 
 /** Quantities Installo proposes for the job, before allowance and edits. */
-export function proposeQuantities(rooms: Room[], c: Conditions, stdPipeMetres: number) {
+export function proposeQuantities(rooms: Room[], c: Conditions, includedPipeM: number) {
   const units = rooms.filter((r) => r.offered.length);
   const q: Partial<Record<MaterialKey, number>> = {};
   const add = (k: MaterialKey, n: number) => { if (n > 0) q[k] = (q[k] ?? 0) + n; };
   if (!units.length) return q;
   const extra = c.pipeOver ? Math.max(1, c.pipeExtraMetres) : 0;
   units.forEach((r, i) => {
-    // The "longer pipe" extra metres are one figure for the job: put them on the first run.
-    const run = stdPipeMetres + (i === 0 ? extra : 0);
+    // Legacy projects carry one figure of extra metres for the job: put it on the first run.
+    const run = Math.ceil(r.pipeM || includedPipeM) + (i === 0 ? extra : 0);
     add(pipeKey(r.kw), run);
     add("cable", run + 1); // a metre for connecting at both ends
     add("condensate", run);
@@ -109,9 +107,9 @@ export function proposeQuantities(rooms: Room[], c: Conditions, stdPipeMetres: n
 
 export const withAllowance = (qty: number, bp: number) => Math.ceil((qty * (10000 + bp)) / 10000 - 1e-9);
 
-export function materialLines(rooms: Room[], c: Conditions, s: MaterialSettings, e: MaterialEdits = {}): MaterialLine[] {
+export function materialLines(rooms: Room[], c: Conditions, s: MaterialSettings, includedPipeM: number, e: MaterialEdits = {}): MaterialLine[] {
   const bp = e.allowanceBp ?? s.allowanceBp;
-  const proposed = proposeQuantities(rooms, c, s.stdPipeMetres);
+  const proposed = proposeQuantities(rooms, c, includedPipeM);
   const lines: MaterialLine[] = [];
   for (const key of MATERIAL_KEYS) {
     const base = proposed[key] ?? 0;
@@ -136,8 +134,8 @@ export function materialLines(rooms: Room[], c: Conditions, s: MaterialSettings,
   return lines;
 }
 
-export function summariseMaterials(rooms: Room[], c: Conditions, s: MaterialSettings, e: MaterialEdits = {}) {
-  const all = materialLines(rooms, c, s, e);
+export function summariseMaterials(rooms: Room[], c: Conditions, s: MaterialSettings, includedPipeM: number, e: MaterialEdits = {}) {
+  const all = materialLines(rooms, c, s, includedPipeM, e);
   const lines = all.filter((l) => !l.removed && l.qty > 0);
   const total = lines.reduce((a, l) => a + l.amount, 0);
   const cost = Math.round((total * 10000) / (10000 + s.markupBp));

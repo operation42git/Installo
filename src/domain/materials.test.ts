@@ -17,7 +17,13 @@ describe("installation material", () => {
     expect(pipeKey(7.1)).toBe("pipeL");
   });
 
-  it("proposes one run per indoor unit and puts the extra metres on the first", () => {
+  it("uses each room's measured run, the included metres otherwise", () => {
+    const q = proposeQuantities([{ kw: 2.5, offered: ["a"], pipeM: 7.5 }, room(2.5)], DEFAULT_CONDITIONS, 4);
+    expect(q.pipeS).toBe(8 + 4);
+    expect(q.cable).toBe(9 + 5);
+  });
+
+  it("puts a legacy project's extra metres on the first run", () => {
     const q = proposeQuantities([room(2.5), room(3.5), room(5)], { ...DEFAULT_CONDITIONS, pipeOver: true, pipeExtraMetres: 3 }, 4);
     expect(q.pipeS).toBe(4 + 3 + 4);
     expect(q.pipeM).toBe(4);
@@ -43,13 +49,13 @@ describe("installation material", () => {
     expect(withAllowance(8, 500)).toBe(9);
     expect(withAllowance(20, 500)).toBe(21);
     expect(withAllowance(20, 0)).toBe(20);
-    const ls = materialLines([room(2.5), room(2.5)], DEFAULT_CONDITIONS, ms);
+    const ls = materialLines([room(2.5), room(2.5)], DEFAULT_CONDITIONS, ms, 4);
     expect(ls.find((l) => l.key === "pipeS")?.qty).toBe(9);
     expect(ls.find((l) => l.key === "bracket")?.qty).toBe(2);
   });
 
   it("applies the installer's edits over the proposal", () => {
-    const s = summariseMaterials([room(2.5)], DEFAULT_CONDITIONS, ms, {
+    const s = summariseMaterials([room(2.5)], DEFAULT_CONDITIONS, ms, 4, {
       allowanceBp: 0,
       lines: { pipeS: { qty: 6, unitPrice: 1200 }, trunking: { removed: true }, breaker: { qty: 1 } },
       custom: [{ id: "x", name: "Zidna konzola", unit: "pcs", qty: 2, unitPrice: 1000 }],
