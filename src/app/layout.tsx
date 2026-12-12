@@ -26,8 +26,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang={locale} className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
-        <ServiceWorker />
+        <NextIntlClientProvider>
+          {children}
+          <ServiceWorker />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

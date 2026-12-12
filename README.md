@@ -4,6 +4,11 @@ All-in-one app for HVAC installers. This is the MVP, built from the **simple
 prototype** (v0.4): Kontakt → Uvjeti montaže → Prostorije → Ponuda (with PDF) → customer
 picks a unit per room via a link → Zakaži montažu → Raspored (week calendar).
 
+## Deploy
+
+See [DEPLOY.md](DEPLOY.md): Docker image on DigitalOcean App Platform with a
+Neon Postgres; pushes to `main` deploy, and open apps update themselves.
+
 ## Run it
 
 ```bash

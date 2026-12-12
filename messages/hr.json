@@ -35,7 +35,9 @@
     "delete": "Ukloni",
     "close": "Zatvori",
     "done": "Gotovo",
-    "sampleData": "Primjer podataka"
+    "sampleData": "Primjer podataka",
+    "newVersion": "Nova verzija aplikacije je spremna.",
+    "refresh": "Osvježi"
   },
   "ai": {
     "tag": "AI",
