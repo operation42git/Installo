@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { ProjectPhotos } from "@/components/flow/project-photos";
+import { DEFAULT_INCLUDED_PIPE_M } from "@/domain/outdoor";
 import { StepBar } from "@/components/flow/step-bar";
 import { getDb } from "@/db/client";
 import { listPhotos, toView } from "@/server/photos";
@@ -22,6 +23,7 @@ export default async function UvjetiPage({ params }: PageProps<"/projekti/[id]/u
         initial={project.conditions}
         note={project.note}
         prices={company.settings.extras}
+        includedPipeM={company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M}
         currency={company.currency}
         intlLocale={country.locale}
         photos={<ProjectPhotos projectId={id} photos={photos.map(toView)} rooms={project.rooms.map((r) => ({ id: r.id, name: r.name }))} />}

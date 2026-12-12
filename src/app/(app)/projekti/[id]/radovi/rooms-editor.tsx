@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useOptimistic, useState, useTransition } from "react";
 import {
-  ArrowRight, BedDouble, Building2, Check, ChevronLeft, ChevronRight, CircleCheck, Info, Minus, Pencil, Plus, Ruler,
+  ArrowRight, BedDouble, Building2, Check, ChevronLeft, ChevronRight, CircleCheck, Info, Minus, MoveVertical, Pencil, Plus, Ruler,
   Sofa, Sparkles, Trash2, TriangleAlert,
 } from "lucide-react";
 import { Page, PageHeader } from "@/components/app/page-header";
@@ -16,6 +16,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import type { HeatingUse } from "@/domain/conditions";
 import type { Currency } from "@/domain/money";
+import { runIssues, type RunIssue, type UnitLimits } from "@/domain/outdoor";
 import { estimateKw, r32Check, stepKw } from "@/domain/sizing";
 import { suggest, type SuggestTag } from "@/domain/suggest";
 import { fmtKw, makeFmt } from "@/lib/format";
@@ -25,9 +26,12 @@ import { cn } from "@/lib/utils";
 export type SeriesView = {
   id: string; brand: string; name: string; energyClass: string | null; noiseDb: number | null; wifi: boolean;
   warrantyYears: number | null; goodForHeating: boolean; imageUrl: string | null; colors: string[]; tagline: string;
-  units: { kw: number; heatKw: number | null; model: string; price: number; r32MinM2: number | null }[];
+  units: ({ kw: number; heatKw: number | null; model: string; price: number; r32MinM2: number | null } & UnitLimits)[];
 };
-type RoomView = { id: string; name: string; kw: number; m2: number | null; sunny: boolean; aiPending: boolean; offered: string[] };
+type RoomView = {
+  id: string; name: string; kw: number; m2: number | null; sunny: boolean; aiPending: boolean; offered: string[];
+  pipeM: number | null; heightM: number | null;
+};
 type Patch = Partial<Omit<RoomView, "id">>;
 type Op = { type: "patch"; id: string; patch: Patch } | { type: "delete"; id: string } | { type: "confirmAll" };
 
@@ -36,9 +40,12 @@ const PRESETS = [
   { key: "kitchen", icon: Sofa }, { key: "office", icon: Building2 }, { key: "attic", icon: Sofa },
 ] as const;
 
-export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice, currency, intlLocale }: {
+/** Parse a metres field: blank = null, comma decimals allowed. */
+const metres = (v: string) => (v.trim() ? parseFloat(v.replace(",", ".")) : null);
+
+export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice, includedPipeM, pipePerMetre, currency, intlLocale }: {
   projectId: string; rooms: RoomView[]; series: SeriesView[]; heatingUse: HeatingUse; installPrice: number;
-  currency: Currency; intlLocale: string;
+  includedPipeM: number; pipePerMetre: number; currency: Currency; intlLocale: string;
 }) {
   const t = useTranslations("rooms");
   const ts = useTranslations("steps");
@@ -67,8 +74,13 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
   const priceOf = (sid: string, kw: number) => series.find((s) => s.id === sid)?.units.find((u) => u.kw === kw)?.price;
   const totalOf = (sid: string, kw: number) => { const p = priceOf(sid, kw); return p === undefined ? undefined : p + installPrice; };
 
-  const suggestionsFor = (kw: number) =>
-    suggest(series.map((s) => ({ ...s, price: priceOf(s.id, kw) ?? 0 })).filter((s) => s.price > 0), heatingUse);
+  const issuesOf = (r: RoomView, sid: string): RunIssue[] =>
+    runIssues(r, series.find((s) => s.id === sid)?.units.find((u) => u.kw === r.kw));
+  const issueText = (i: RunIssue) => t(`issue.${i.kind}`, { value: i.value, limit: i.limit });
+
+  // Units that cannot do this room's pipe run are left out of the suggestions.
+  const suggestionsFor = (r: RoomView) =>
+    suggest(series.map((s) => ({ ...s, price: priceOf(s.id, r.kw) ?? 0 })).filter((s) => s.price > 0 && !issuesOf(r, s.id).length), heatingUse);
 
   const togglePick = (r: RoomView, sid: string) =>
     patch(r.id, { offered: r.offered.includes(sid) ? r.offered.filter((x) => x !== sid) : [...r.offered, sid] });
@@ -84,8 +96,9 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
     const on = r.offered.includes(sid);
     const unit = s.units.find((u) => u.kw === r.kw);
     const total = totalOf(sid, r.kw);
+    const issues = issuesOf(r, sid);
     return (
-      <div key={sid} className={cn("flex flex-col gap-2 rounded-lg border bg-white p-2.5 transition-colors", on && "border-primary ring-1 ring-primary")}>
+      <div key={sid} className={cn("flex flex-col gap-2 rounded-lg border bg-white p-2.5 transition-colors", on && "border-primary ring-1 ring-primary", on && issues.length > 0 && "border-destructive ring-destructive")}>
         <button type="button" className="relative" onClick={() => setDetail({ roomId: r.id, seriesId: sid, color: 0 })} aria-label={`${s.brand} ${s.name}`}>
           <UnitPicture seriesId={sid} imageUrl={s.imageUrl} className="h-20" />
           {tag && <span className="absolute left-1.5 top-1.5 rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-700 shadow-sm">{tagLabel(tag)}</span>}
@@ -95,6 +108,9 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
           <span className="text-sm font-medium">{s.name}</span>
           <span className="text-xs text-muted-foreground">{[unit?.model ?? "—", s.energyClass, s.noiseDb ? `${s.noiseDb} dB` : null].filter(Boolean).join(" · ")}</span>
         </div>
+        {issues.length > 0 && (
+          <span className="flex items-start gap-1 text-xs font-medium text-destructive"><TriangleAlert className="mt-px size-3 shrink-0" />{issues.map(issueText).join(" · ")}</span>
+        )}
         <div className="mt-auto flex flex-col gap-2 sm:flex-row sm:items-center">
           <span className="tabular flex-1 text-sm font-semibold">{total !== undefined ? fmt(total) : "—"}</span>
           <Button size="sm" className="w-full sm:w-auto" variant={on ? "default" : "outline"} onClick={() => togglePick(r, sid)} aria-pressed={on} disabled={total === undefined}>
@@ -146,7 +162,9 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
       {list.length === 0 && <Card className="p-6 text-center text-sm text-muted-foreground">{t("noRooms")}</Card>}
 
       {list.map((r) => {
-        const sugg = suggestionsFor(r.kw);
+        const sugg = suggestionsFor(r);
+        const extraM = r.pipeM ? Math.max(0, Math.ceil(r.pipeM - includedPipeM)) : 0;
+        const blocked = r.offered.filter((sid) => issuesOf(r, sid).length).length;
         const shown = [...sugg.map((x) => x.id), ...r.offered.filter((id) => !sugg.some((x) => x.id === id))];
         const r32 = r32Check(r.kw, r.m2);
         return (
@@ -204,6 +222,64 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
               >
                 {r.sunny && <Check className="size-3.5" />}{t("sunny")} <span className="font-normal opacity-70">{t("plusClass")}</span>
               </button>
+              <div className="flex flex-col gap-2 border-t pt-3">
+                <span className="text-sm font-medium">{t("runTitle")}</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Ruler className="size-4 text-zinc-500" />
+                  <div className="relative w-28">
+                    <Input
+                      key={`p${r.pipeM}`}
+                      defaultValue={r.pipeM ?? ""}
+                      inputMode="decimal"
+                      placeholder={t("pipeStd", { m: includedPipeM })}
+                      aria-label={t("pipeLabel")}
+                      className="h-9 pr-7"
+                      onBlur={(e) => { const v = metres(e.target.value); if (v !== r.pipeM && (v === null || !Number.isNaN(v))) patch(r.id, { pipeM: v }); }}
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">m</span>
+                  </div>
+                  <span className="text-xs text-muted-foreground">{extraM > 0 ? t("pipeExtra", { m: extraM, amount: fmt(extraM * pipePerMetre) }) : t("pipeLabel")}</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <MoveVertical className="size-4 text-zinc-500" />
+                  <div className="relative w-28">
+                    <Input
+                      key={`h${r.heightM}`}
+                      defaultValue={r.heightM ? Math.abs(r.heightM) : ""}
+                      inputMode="decimal"
+                      placeholder="0"
+                      aria-label={t("heightLabel")}
+                      className="h-9 pr-7"
+                      onBlur={(e) => {
+                        const v = metres(e.target.value);
+                        if (v !== null && Number.isNaN(v)) return;
+                        const signed = v ? (r.heightM !== null && r.heightM < 0 ? -v : v) : null;
+                        if (signed !== r.heightM) patch(r.id, { heightM: signed });
+                      }}
+                    />
+                    <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">m</span>
+                  </div>
+                  {r.heightM ? (
+                    <div className="inline-flex rounded-md bg-zinc-100 p-0.5 text-xs font-medium" role="radiogroup" aria-label={t("heightLabel")}>
+                      {([1, -1] as const).map((sign) => {
+                        const on = Math.sign(r.heightM!) === sign;
+                        return (
+                          <button key={sign} type="button" role="radio" aria-checked={on}
+                            onClick={() => !on && patch(r.id, { heightM: -r.heightM! })}
+                            className={cn("rounded px-2 py-1.5 text-zinc-600", on && "bg-white text-zinc-900 shadow-sm")}>
+                            {t(sign > 0 ? "outdoorAbove" : "outdoorBelow")}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : <span className="text-xs text-muted-foreground">{t("heightLabel")}</span>}
+                </div>
+                {blocked > 0 && (
+                  <span className="flex items-start gap-1.5 rounded-md border border-red-200 bg-red-50 p-2 text-xs text-red-800">
+                    <TriangleAlert className="mt-px size-3.5 shrink-0" />{t("runBlocked", { n: blocked })}
+                  </span>
+                )}
+              </div>
             </div>
             <div className="flex flex-col gap-3 p-4">
               <div className="flex items-center">

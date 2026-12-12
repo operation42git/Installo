@@ -3,6 +3,8 @@
  * the exceptions. Each exception becomes a priced line on the quote.
  * Prices come from the company's settings (gross, in cents).
  */
+import type { OutdoorPlace } from "./outdoor";
+
 export type HeatingUse = "cooling" | "supplementary" | "main";
 
 export type ExtraPrices = {
@@ -18,6 +20,10 @@ export type ExtraPrices = {
 export type Conditions = {
   heatingUse: HeatingUse;
   access: "ground" | "crane" | "rope";
+  /** Where the outdoor unit goes and its height above the ground (m). */
+  outdoorPlace: OutdoorPlace;
+  outdoorHeightM: number;
+  /** Legacy: one total of extra pipe for the project. Pipe now lives per room. */
   pipeOver: boolean;
   pipeExtraMetres: number;
   thickWall: boolean;
@@ -31,6 +37,8 @@ export type Conditions = {
 export const DEFAULT_CONDITIONS: Conditions = {
   heatingUse: "supplementary",
   access: "ground",
+  outdoorPlace: "wall",
+  outdoorHeightM: 0,
   pipeOver: false,
   pipeExtraMetres: 3,
   thickWall: false,
@@ -44,13 +52,18 @@ export const DEFAULT_CONDITIONS: Conditions = {
 /** Line keys are translated in the UI (messages: extras.*). */
 export type ExtraLine = { key: string; qty: number; unitPrice: number; amount: number };
 
-export function extraLines(c: Conditions, p: ExtraPrices): ExtraLine[] {
+/** Projects saved before a field existed get its default. */
+export const withDefaults = (c: Partial<Conditions> | null | undefined): Conditions => ({ ...DEFAULT_CONDITIONS, ...c });
+
+/** roomPipeExtraM: metres beyond the included run, summed over the rooms. */
+export function extraLines(c: Conditions, p: ExtraPrices, roomPipeExtraM = 0): ExtraLine[] {
   const L: ExtraLine[] = [];
   const add = (key: string, qty: number, unitPrice: number) =>
     L.push({ key, qty, unitPrice, amount: qty * unitPrice });
   if (c.access === "crane") add("crane", 1, p.crane);
   if (c.access === "rope") add("rope", 1, p.rope);
-  if (c.pipeOver) add("pipe", Math.max(1, c.pipeExtraMetres), p.pipePerMetre);
+  const pipe = roomPipeExtraM + (c.pipeOver ? Math.max(1, c.pipeExtraMetres) : 0);
+  if (pipe > 0) add("pipe", pipe, p.pipePerMetre);
   if (c.thickWall) add("thickWall", 1, p.thickWall);
   if (c.condensatePump) add("pump", 1, p.pump);
   if (c.newCircuit) add("newCircuit", 1, p.newCircuit);

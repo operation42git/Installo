@@ -1,4 +1,5 @@
 import { extraLines, type Conditions, type ExtraPrices } from "./conditions";
+import { DEFAULT_INCLUDED_PIPE_M, extraPipeMetres } from "./outdoor";
 
 /**
  * Quote maths. All amounts are gross (VAT included) cents in the company's
@@ -12,6 +13,7 @@ export type QuoteRoom = {
   kw: number;
   offered: string[];
   chosen?: string | null;
+  pipeM?: number | null;
 };
 
 export type QuoteSettings = {
@@ -19,6 +21,7 @@ export type QuoteSettings = {
   extras: ExtraPrices;
   distributorDiscountBp: number; // installer's purchase discount on list price
   installCostBp: number; // share of install price that is the installer's cost
+  includedPipeM?: number; // pipe metres per indoor unit inside installPrice
 };
 
 export type PriceLookup = (seriesId: string, kw: number) => number | undefined;
@@ -30,7 +33,8 @@ export function optionTotal(lookup: PriceLookup, s: QuoteSettings, seriesId: str
 }
 
 export function summarise(rooms: QuoteRoom[], c: Conditions, s: QuoteSettings, lookup: PriceLookup) {
-  const extras = extraLines(c, s.extras);
+  const pipeExtra = extraPipeMetres(rooms.filter((r) => r.offered.length), s.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M);
+  const extras = extraLines(c, s.extras, pipeExtra);
   const extrasTotal = extras.reduce((a, x) => a + x.amount, 0);
   const priced = rooms
     .filter((r) => r.offered.length)
