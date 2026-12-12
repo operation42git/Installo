@@ -36,9 +36,11 @@ const PRESETS = [
   { key: "kitchen", icon: Sofa }, { key: "office", icon: Building2 }, { key: "attic", icon: Sofa },
 ] as const;
 
-export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice, currency, intlLocale }: {
+export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice, currency, intlLocale, hidePrices = false }: {
   projectId: string; rooms: RoomView[]; series: SeriesView[]; heatingUse: HeatingUse; installPrice: number;
   currency: Currency; intlLocale: string;
+  /** Installers: prices are ranks only, so no amounts are shown. */
+  hidePrices?: boolean;
 }) {
   const t = useTranslations("rooms");
   const ts = useTranslations("steps");
@@ -46,7 +48,8 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
   const tc = useTranslations("common");
   const tq = useTranslations("quote");
   const ta = useTranslations("ai");
-  const fmt = makeFmt(currency, intlLocale);
+  const money = makeFmt(currency, intlLocale);
+  const fmt = (v: number) => (hidePrices ? "" : money(v));
   const kwT = (kw: number) => fmtKw(kw, intlLocale);
   const [, start] = useTransition();
   const [list, apply] = useOptimistic(rooms, (state: RoomView[], op: Op) => {
@@ -214,7 +217,7 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
                 {shown.map((sid) => unitCard(r, sid, sugg.find((x) => x.id === sid)?.tag))}
               </div>
               <span className="text-xs text-muted-foreground">
-                {r.offered.length ? t("offeredCount", { n: r.offered.length }) : t("pickOne")} · {t("priceNote")}
+                {r.offered.length ? t("offeredCount", { n: r.offered.length }) : t("pickOne")}{!hidePrices && ` · ${t("priceNote")}`}
               </span>
             </div>
           </Card>
@@ -306,12 +309,11 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
                     [tu("noise"), s.noiseDb ? `${s.noiseDb} dB(A)` : "—"],
                     [tu("wifi"), s.wifi ? tu("yes") : tu("option")],
                     [tu("warranty"), s.warrantyYears ? tu("years", { n: s.warrantyYears }) : "—"],
-                    [tq("equipment"), u ? fmt(u.price) : "—"],
-                    [tq("install"), fmt(installPrice)],
+                    ...(hidePrices ? [] : [[tq("equipment"), u ? fmt(u.price) : "—"], [tq("install"), fmt(installPrice)]]),
                   ].map(([k, v]) => (
                     <div key={k} className="flex justify-between gap-3 py-1.5 text-zinc-600"><dt>{k}</dt><dd className="tabular text-zinc-900">{v}</dd></div>
                   ))}
-                  <div className="mt-1 flex justify-between border-t pt-2.5 font-semibold"><dt>{tu("forCustomer")}</dt><dd className="tabular text-base">{total !== undefined ? fmt(total) : "—"}</dd></div>
+                  {!hidePrices && <div className="mt-1 flex justify-between border-t pt-2.5 font-semibold"><dt>{tu("forCustomer")}</dt><dd className="tabular text-base">{total !== undefined ? fmt(total) : "—"}</dd></div>}
                 </dl>
                 <Button size="lg" variant={on ? "default" : "outline"} onClick={() => togglePick(r, s.id)} disabled={total === undefined}>
                   {on ? <Check /> : <Plus />}{on ? t("inQuote") : t("offer")}

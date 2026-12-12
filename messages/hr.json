@@ -14,7 +14,8 @@
     "draft": "U izradi",
     "sent": "Poslano",
     "chosen": "Kupac odabrao",
-    "scheduled": "Zakazano"
+    "scheduled": "Zakazano",
+    "review": "Čeka odobrenje"
   },
   "steps": {
     "kontakt": "Kontakt",
@@ -82,7 +83,11 @@
     "emptyHint": "Napravi prvi projekt",
     "resume": "Nastavi",
     "clear": "Očisti pretragu",
-    "filter": "Filtriraj po statusu"
+    "filter": "Filtriraj po statusu",
+    "review": "Pregledaj",
+    "returned": "vraćeno na doradu",
+    "submittedOn": "poslano na odobrenje {date}",
+    "waitingApproval": "{n, plural, one {# ponuda čeka} few {# ponude čekaju} other {# ponuda čeka}} tvoje odobrenje"
   },
   "contact": {
     "title": "Kontakt kupca",
@@ -140,7 +145,8 @@
     "permitTitle": "Stan, zgrada ili zaštićena fasada?",
     "permitText": "Vanjska jedinica može trebati suglasnost suvlasnika ili konzervatora. Provjeri s kupcem prije montaže.",
     "note": "Bilješka",
-    "notePh": "npr. vanjska jedinica na balkonu, 3. kat"
+    "notePh": "npr. vanjska jedinica na balkonu, 3. kat",
+    "extrasCountPlain": "{n, plural, one {# dodatak} few {# dodatka} other {# dodataka}}"
   },
   "rooms": {
     "title": "Prostorije",
@@ -220,7 +226,8 @@
     "discountInstall": "Rabat i montaža",
     "equipment": "Oprema",
     "install": "Standardna montaža",
-    "pdfDownload": "Preuzmi PDF"
+    "pdfDownload": "Preuzmi PDF",
+    "approveSend": "Odobri i pošalji"
   },
   "customer": {
     "validUntil": "Ponuda {n} · vrijedi do {date}",
@@ -310,11 +317,12 @@
     },
     "brands": "Marke u ponudi",
     "brandsHint": "Installo predlaže samo modele ovih marki.",
-    "crew": "Ekipa",
-    "crewHint": "Tko radi montaže. Za samostalnog instalatera dovoljno si ti.",
+    "crew": "Ekipe",
+    "crewHint": "Tko radi montaže, jedan red u rasporedu po ekipi. Ekipa može biti jedna osoba ili više montera. Za samostalnog instalatera dovoljno si ti.",
     "addTech": "Dodaj",
     "techPh": "Ime člana ekipe",
-    "me": "ja"
+    "me": "ja",
+    "subtitleMember": "Tvoj račun i aplikacija."
   },
   "extras": {
     "crane": "Dizalica za vanjsku jedinicu",
@@ -351,7 +359,8 @@
     "signOut": "Odjava",
     "resetDemo": "Vrati demo podatke",
     "resetConfirm": "Vratiti sve demo projekte na početno stanje? Tvoje izmjene u demo računu se brišu.",
-    "demoBadge": "Demo"
+    "demoBadge": "Demo",
+    "switchRole": "Promijeni ulogu (demo)"
   },
   "calendar": {
     "title": "Raspored montaža",
@@ -373,7 +382,8 @@
     "other": "Ostalo",
     "install": "Montaža",
     "nobody": "bez ekipe",
-    "noWaiting": "Nema projekata koji čekaju termin."
+    "noWaiting": "Nema projekata koji čekaju termin.",
+    "noCrew": "Nisi u ekipi"
   },
   "pdf": {
     "pdf": "PDF",
@@ -402,5 +412,50 @@
     "ios": "U Safariju dodirni Dijeli, pa „Dodaj na početni zaslon”.",
     "android": "U Chromeu otvori izbornik ⋮ i odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”.",
     "desktop": "U Chromeu ili Edgeu klikni ikonu za instalaciju u adresnoj traci."
+  },
+  "approval": {
+    "submitTitle": "Pošalji na odobrenje",
+    "submitText": "Vlasnik provjeri cijene i pošalje ponudu kupcu.",
+    "submit": "Pošalji na odobrenje",
+    "submitEmpty": "Prvo odaberi barem jednu jedinicu u koraku Prostorije.",
+    "waitingTitle": "Čeka odobrenje",
+    "waitingText": "Ponuda je kod vlasnika. Kad je odobri, ide kupcu.",
+    "return": "Vrati na doradu",
+    "returnHint": "Monter vidi tvoju napomenu i ponovno šalje ponudu.",
+    "returnPh": "npr. dodaj sobu na katu, provjeri snagu",
+    "returnSend": "Vrati monteru",
+    "returned": "Vraćeno na doradu:",
+    "reviewBanner": "{name} šalje ponudu na odobrenje",
+    "reviewHint": "Provjeri cijene i maržu, pa odobri i pošalji kupcu.",
+    "reviewNotYours": "Odobrava vlasnik."
+  },
+  "team": {
+    "title": "Tim",
+    "hintSolo": "Radiš sam? Ništa ne treba. Dodaj ljude kad ih imaš.",
+    "hintTeam": "Tko radi u tvrtki i što vidi.",
+    "me": "ja",
+    "role": "Uloga",
+    "crew": "Ekipa",
+    "noCrew": "Bez ekipe",
+    "canApprove": "smije odobravati",
+    "remove": "Ukloni",
+    "removeConfirm": "Ukloniti {name} iz tima?",
+    "rolesHelp": "Vlasnik vidi sve i odobrava ponude. Ured priprema i šalje ponude i vodi raspored. Monter radi snimku i prostorije, ne vidi cijene, a ponudu šalje na odobrenje.",
+    "name": "Ime i prezime",
+    "email": "E-pošta",
+    "signInNote": "Prijava e-poštom za nove članove dolazi uskoro. U demo načinu ih isprobaš kroz Promijeni ulogu.",
+    "add": "Dodaj",
+    "cancel": "Odustani",
+    "addPerson": "Dodaj osobu",
+    "roles": {
+      "owner": "Vlasnik",
+      "office": "Ured",
+      "installer": "Monter"
+    },
+    "errors": {
+      "emailTaken": "Ta e-pošta već postoji.",
+      "lastOwner": "Tvrtka mora imati barem jednog vlasnika.",
+      "self": "Ne možeš ukloniti sebe."
+    }
   }
 }

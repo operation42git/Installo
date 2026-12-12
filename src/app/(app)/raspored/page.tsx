@@ -5,7 +5,8 @@ import { Page, PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { addDays, spanDays, todayIn, weekStart, weekday } from "@/domain/schedule";
-import { currentCompany } from "@/server/company";
+import { currentCompany, currentUser } from "@/server/company";
+import { seesAllProjects } from "@/domain/roles";
 import { countryOf, listAppointments, listProjects, listTechnicians, type AppointmentView } from "@/server/queries";
 import { cn } from "@/lib/utils";
 
@@ -18,18 +19,19 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export default async function RasporedPage({ searchParams }: PageProps<"/raspored">) {
   const sp = await searchParams;
   const [t, format] = await Promise.all([getTranslations("calendar"), getFormatter()]);
-  const company = await currentCompany();
+  const [company, user] = await Promise.all([currentCompany(), currentUser()]);
+  const own = !seesAllProjects(user); // installers see their crew's lane only
   const today = todayIn(countryOf(company).timeZone);
   // On a weekend the current week is over, so the calendar opens on the coming one.
   const home = weekday(today) === 0 || weekday(today) === 6 ? addDays(weekStart(today), 7) : weekStart(today);
   const w = typeof sp.w === "string" && ISO.test(sp.w) ? sp.w : home;
-  const tech = typeof sp.t === "string" ? sp.t : null;
+  const tech = own ? user.crewId ?? "-" : typeof sp.t === "string" ? sp.t : null;
   const week = weekStart(w);
   const days = [0, 1, 2, 3, 4, 5].map((i) => addDays(week, i));
   const [appts, techs, projects] = await Promise.all([
     listAppointments(company.id, days[0], days[5]),
     listTechnicians(company.id),
-    listProjects(company.id),
+    listProjects(company.id, user),
   ]);
   const shown = tech ? appts.filter((a) => a.technicianId === tech) : appts;
   const onDay = (d: string) => shown.filter((a) => spanDays(a).includes(d));
@@ -104,14 +106,18 @@ export default async function RasporedPage({ searchParams }: PageProps<"/raspore
         </span>
         <Button asChild variant="outline" size="icon" aria-label={t("next")}><Link href={href({ w: addDays(week, 7) })}><ChevronRight /></Link></Button>
         {week !== home && <Button asChild variant="ghost" size="sm"><Link href={href({ w: home })}>{t("today")}</Link></Button>}
-        <div className="flex w-full flex-wrap gap-1.5 md:ml-auto md:w-auto">
-          {[{ id: null, name: t("allTechs") }, ...techs.map((x) => ({ id: x.id, name: x.name }))].map((x) => (
-            <Link key={x.id ?? "all"} href={href({ t: x.id })}
-              className={cn("rounded-full border px-3 py-1 text-xs font-medium", tech === x.id ? "border-primary bg-blue-50 text-primary" : "bg-white text-zinc-600")}>
-              {x.name}
-            </Link>
-          ))}
-        </div>
+        {own ? (
+          <span className="w-full text-xs text-muted-foreground md:ml-auto md:w-auto">{techs.find((x) => x.id === tech)?.name ?? t("noCrew")}</span>
+        ) : (
+          <div className="flex w-full flex-wrap gap-1.5 md:ml-auto md:w-auto">
+            {[{ id: null, name: t("allTechs") }, ...techs.map((x) => ({ id: x.id, name: x.name }))].map((x) => (
+              <Link key={x.id ?? "all"} href={href({ t: x.id })}
+                className={cn("rounded-full border px-3 py-1 text-xs font-medium", tech === x.id ? "border-primary bg-blue-50 text-primary" : "bg-white text-zinc-600")}>
+                {x.name}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* laptop / tablet: week grid */}

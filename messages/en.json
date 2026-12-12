@@ -14,7 +14,8 @@
     "draft": "Draft",
     "sent": "Sent",
     "chosen": "Customer chose",
-    "scheduled": "Scheduled"
+    "scheduled": "Scheduled",
+    "review": "Awaiting approval"
   },
   "steps": {
     "kontakt": "Contact",
@@ -82,7 +83,11 @@
     "emptyHint": "Create your first project",
     "resume": "Continue",
     "clear": "Clear search",
-    "filter": "Filter by status"
+    "filter": "Filter by status",
+    "review": "Review",
+    "returned": "sent back for changes",
+    "submittedOn": "sent for approval {date}",
+    "waitingApproval": "{n, plural, one {# quote is} other {# quotes are}} waiting for your approval"
   },
   "contact": {
     "title": "Customer contact",
@@ -140,7 +145,8 @@
     "permitTitle": "Flat, apartment block or protected facade?",
     "permitText": "The outdoor unit may need the co-owners' or the conservation office's consent. Check with the customer before installing.",
     "note": "Note",
-    "notePh": "e.g. outdoor unit on the balcony, 3rd floor"
+    "notePh": "e.g. outdoor unit on the balcony, 3rd floor",
+    "extrasCountPlain": "{n, plural, one {# extra} other {# extras}}"
   },
   "rooms": {
     "title": "Rooms",
@@ -220,7 +226,8 @@
     "discountInstall": "Discount and installation",
     "equipment": "Equipment",
     "install": "Standard installation",
-    "pdfDownload": "Download PDF"
+    "pdfDownload": "Download PDF",
+    "approveSend": "Approve and send"
   },
   "customer": {
     "validUntil": "Quote {n} · valid until {date}",
@@ -310,11 +317,12 @@
     },
     "brands": "Brands to offer",
     "brandsHint": "Installo suggests only models from these brands.",
-    "crew": "Crew",
-    "crewHint": "Who does installations. A solo installer only needs themselves.",
+    "crew": "Crews",
+    "crewHint": "Who does installations, one calendar lane per crew. A crew can be one person or several installers. A solo installer only needs themselves.",
     "addTech": "Add",
     "techPh": "Crew member name",
-    "me": "me"
+    "me": "me",
+    "subtitleMember": "Your account and the app."
   },
   "extras": {
     "crane": "Crane for the outdoor unit",
@@ -351,7 +359,8 @@
     "signOut": "Sign out",
     "resetDemo": "Reset demo data",
     "resetConfirm": "Put all demo projects back to the start? Your changes in the demo account are deleted.",
-    "demoBadge": "Demo"
+    "demoBadge": "Demo",
+    "switchRole": "Switch role (demo)"
   },
   "calendar": {
     "title": "Installation schedule",
@@ -373,7 +382,8 @@
     "other": "Other",
     "install": "Installation",
     "nobody": "no crew",
-    "noWaiting": "No projects waiting for a date."
+    "noWaiting": "No projects waiting for a date.",
+    "noCrew": "You are not in a crew"
   },
   "pdf": {
     "pdf": "PDF",
@@ -402,5 +412,50 @@
     "ios": "In Safari tap Share, then “Add to Home Screen”.",
     "android": "In Chrome open the ⋮ menu and choose “Install app” or “Add to Home screen”.",
     "desktop": "In Chrome or Edge click the install icon in the address bar."
+  },
+  "approval": {
+    "submitTitle": "Send for approval",
+    "submitText": "The owner checks the prices and sends the quote to the customer.",
+    "submit": "Send for approval",
+    "submitEmpty": "First pick at least one unit in the Rooms step.",
+    "waitingTitle": "Awaiting approval",
+    "waitingText": "The quote is with the owner. Once approved, it goes to the customer.",
+    "return": "Send back",
+    "returnHint": "The installer sees your note and sends the quote again.",
+    "returnPh": "e.g. add the upstairs room, check the power",
+    "returnSend": "Send back to installer",
+    "returned": "Sent back for changes:",
+    "reviewBanner": "{name} sent this quote for approval",
+    "reviewHint": "Check prices and margin, then approve and send it to the customer.",
+    "reviewNotYours": "The owner approves it."
+  },
+  "team": {
+    "title": "Team",
+    "hintSolo": "Working alone? Nothing to do. Add people when you have them.",
+    "hintTeam": "Who works in the company and what they see.",
+    "me": "me",
+    "role": "Role",
+    "crew": "Crew",
+    "noCrew": "No crew",
+    "canApprove": "may approve",
+    "remove": "Remove",
+    "removeConfirm": "Remove {name} from the team?",
+    "rolesHelp": "The owner sees everything and approves quotes. Office prepares and sends quotes and runs the calendar. Installers do the survey and rooms, see no prices and send the quote for approval.",
+    "name": "Full name",
+    "email": "Email",
+    "signInNote": "Email sign-in for new members is coming soon. In the demo, try them through Switch role.",
+    "add": "Add",
+    "cancel": "Cancel",
+    "addPerson": "Add person",
+    "roles": {
+      "owner": "Owner",
+      "office": "Office",
+      "installer": "Installer"
+    },
+    "errors": {
+      "emailTaken": "That email already exists.",
+      "lastOwner": "The company needs at least one owner.",
+      "self": "You can't remove yourself."
+    }
   }
 }

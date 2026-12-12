@@ -9,7 +9,7 @@ export async function generateMetadata() {
 
 export default async function UvjetiPage({ params }: PageProps<"/projekti/[id]/uvjeti">) {
   const { id } = await params;
-  const { project, company, country } = await loadProject(id);
+  const { project, company, country, can } = await loadProject(id);
   return (
     <>
       <StepBar projectId={id} current="uvjeti" customer={project.customerName} />
@@ -17,7 +17,7 @@ export default async function UvjetiPage({ params }: PageProps<"/projekti/[id]/u
         projectId={id}
         initial={project.conditions}
         note={project.note}
-        prices={company.settings.extras}
+        prices={can.seePrices ? company.settings.extras : null}
         currency={company.currency}
         intlLocale={country.locale}
       />

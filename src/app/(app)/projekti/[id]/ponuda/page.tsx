@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, CircleCheck, Eye, Lock, Send, Snowflake } from "lucide-react";
+import { ChevronLeft, CircleCheck, ClipboardCheck, Eye, Lock, Send, Snowflake } from "lucide-react";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db/client";
+import { users } from "@/db/schema";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
@@ -11,6 +14,7 @@ import { summarise } from "@/domain/quote";
 import { fmtKw, makeFmt } from "@/lib/format";
 import { loadProjectWithCatalog } from "@/server/load";
 import { SendPanel } from "./send-panel";
+import { ReturnButton, ReturnedNote, SubmitPanel } from "./approval-panel";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("steps"))("ponuda") };
@@ -18,9 +22,13 @@ export async function generateMetadata() {
 
 export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/ponuda">) {
   const { id } = await params;
-  const [t, ts, te, tcu, tn] = await Promise.all([getTranslations("quote"), getTranslations("steps"), getTranslations("extras"), getTranslations("customer"), getTranslations("nav")]);
-  const { project, company, country, settings, catalog } = await loadProjectWithCatalog(id);
-  const fmt = makeFmt(company.currency, country.locale);
+  const [t, ts, te, tcu, tn, ta] = await Promise.all([getTranslations("quote"), getTranslations("steps"), getTranslations("extras"), getTranslations("customer"), getTranslations("nav"), getTranslations("approval")]);
+  const { project, company, country, settings, catalog, can } = await loadProjectWithCatalog(id);
+  const money = makeFmt(company.currency, country.locale);
+  const fmt = (v: number) => (can.seePrices ? money(v) : ""); // installers never get amounts
+  const review = project.status === "review";
+  const author = review && project.createdBy ? (await (await getDb()).select({ name: users.name }).from(users).where(eq(users.id, project.createdBy)))[0]?.name : undefined;
+  const fmtDate = (d: Date) => new Intl.DateTimeFormat(country.locale, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: country.timeZone }).format(d);
   const q = summarise(project.rooms, project.conditions, settings, catalog.lookup);
   const seriesOf = (sid: string) => catalog.series.find((s) => s.id === sid);
 
@@ -32,11 +40,24 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
           <StatusBadge status={project.status} />
         </PageHeader>
 
-        {project.status !== "draft" && (
+        {project.status === "draft" && project.reviewNote && <ReturnedNote note={project.reviewNote} />}
+
+        {review && can.seePrices && (
+          <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+            <ClipboardCheck className="size-4 shrink-0 text-warning" />
+            <span className="flex-1">
+              <b className="font-medium">{ta("reviewBanner", { name: author ?? "—" })}</b>{project.submittedAt && <span className="text-muted-foreground"> · {fmtDate(project.submittedAt)}</span>}
+              <span className="block text-xs text-muted-foreground">{can.approve ? ta("reviewHint") : ta("reviewNotYours")}</span>
+            </span>
+            {can.approve && <ReturnButton projectId={id} />}
+          </div>
+        )}
+
+        {project.status !== "draft" && !review && (
           <div className={`flex items-center gap-3 rounded-lg border p-3 text-sm ${project.status === "sent" ? "border-blue-200 bg-blue-50" : "border-emerald-200 bg-emerald-50"}`}>
             {project.status === "sent" ? <Send className="size-4 shrink-0 text-primary" /> : <CircleCheck className="size-4 shrink-0 text-success" />}
             <span className="flex-1">{project.status === "sent" ? t("sentBanner") : t("chosenBanner")}</span>
-            {project.shareToken && <Button asChild size="sm" variant="outline" className="bg-white"><Link href={`/p/${project.shareToken}`} target="_blank"><Eye />{t("preview")}</Link></Button>}
+            {project.shareToken && can.seePrices && <Button asChild size="sm" variant="outline" className="bg-white"><Link href={`/p/${project.shareToken}`} target="_blank"><Eye />{t("preview")}</Link></Button>}
           </div>
         )}
 
@@ -85,29 +106,33 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
                 </div>
               )}
             </div>
-            <div className="border-t bg-zinc-50 p-4">
+            {can.seePrices && <div className="border-t bg-zinc-50 p-4">
               <div className="flex justify-between gap-3">
                 <span className="text-sm">{q.chosenTotal !== null ? tcu("totalVat") : t("range")}</span>
                 <span className="tabular text-lg font-semibold">{q.chosenTotal !== null ? fmt(q.chosenTotal) : q.rooms.length ? `${fmt(q.min)}${q.max > q.min ? ` – ${fmt(q.max)}` : ""}` : "—"}</span>
               </div>
               <p className="mt-1 text-xs text-muted-foreground">{t("includes", { vat: country.vatLabel, days: company.settings.quoteValidDays })}</p>
-            </div>
+            </div>}
           </Card>
 
           <div className="flex flex-col gap-4">
-            <SendPanel
-              projectId={id}
-              status={project.status}
-              disabled={q.rooms.length === 0}
-              customer={{ name: project.customerName, phone: project.customerPhone, email: project.customerEmail }}
-              shareToken={project.shareToken}
-            />
-            <Card className="flex flex-col gap-1 p-4">
+            {can.seePrices ? (
+              <SendPanel
+                projectId={id}
+                status={project.status}
+                disabled={q.rooms.length === 0 || (review && !can.approve)}
+                customer={{ name: project.customerName, phone: project.customerPhone, email: project.customerEmail }}
+                shareToken={project.shareToken}
+              />
+            ) : (
+              <SubmitPanel projectId={id} status={project.status} disabled={!project.rooms.some((r) => r.offered.length)} />
+            )}
+            {can.seePrices && <Card className="flex flex-col gap-1 p-4">
               <div className="flex items-center"><span className="flex-1 font-semibold">{t("margin")}</span><Lock className="size-3.5 text-zinc-500" /></div>
               <span className="text-xs text-muted-foreground">{t("marginNote")}</span>
               <div className="mt-1 flex justify-between text-sm"><span className="text-zinc-600">{t("upTo")}</span><span className="tabular font-medium">{fmt(q.maxMargin)}</span></div>
               <div className="flex justify-between text-sm"><span className="text-zinc-600">{t("discountInstall")}</span><Link href="/postavke" className="text-primary">{tn("settings")}</Link></div>
-            </Card>
+            </Card>}
           </div>
         </div>
 

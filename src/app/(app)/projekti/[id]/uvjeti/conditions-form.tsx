@@ -42,11 +42,14 @@ return (
 );
 }
 
-export function ConditionsForm({ projectId, initial, note: initialNote, prices, currency, intlLocale }: {
+const NO_PRICES: ExtraPrices = { crane: 0, rope: 0, pipePerMetre: 0, pump: 0, oldUnitRemoval: 0, thickWall: 0, newCircuit: 0 };
+
+export function ConditionsForm({ projectId, initial, note: initialNote, prices: shownPrices, currency, intlLocale }: {
   projectId: string;
   initial: Conditions;
   note: string;
-  prices: ExtraPrices;
+  /** null for installers, who work without prices. */
+  prices: ExtraPrices | null;
   currency: Currency;
   intlLocale: string;
 }) {
@@ -68,12 +71,13 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices, 
     return () => clearTimeout(h);
   }, [c, note, projectId]);
 
+  const prices = shownPrices ?? NO_PRICES;
   const lines = extraLines(c, prices);
   const total = lines.reduce((a, l) => a + l.amount, 0);
   const std = isStandard(c);
   const yn = (yes: string, no: string) => [{ value: "std", label: yes }, { value: "ex", label: no }] as { value: "std" | "ex"; label: string }[];
 
-  const priceNote = (amount: number) => <span className="text-sm text-muted-foreground">{t("inQuote", { amount: fmt(amount) })}</span>;
+  const priceNote = (amount: number) => !shownPrices ? null : <span className="text-sm text-muted-foreground">{t("inQuote", { amount: fmt(amount) })}</span>;
 
   const next = () => start(async () => {
     await saveConditions(projectId, c, note);
@@ -90,7 +94,7 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices, 
           {std ? (
             <><b className="font-medium">{t("standard")}</b> <span className="hidden md:inline">{t("standardDetail")}</span></>
           ) : (
-            <><b className="font-medium">{lines.length ? t("extrasCount", { n: lines.length, amount: fmt(total) }) : t("multiYes")}</b> <span className="hidden md:inline">{t("extrasDetail")}</span></>
+            <><b className="font-medium">{lines.length ? (shownPrices ? t("extrasCount", { n: lines.length, amount: fmt(total) }) : t("extrasCountPlain", { n: lines.length })) : t("multiYes")}</b> <span className="hidden md:inline">{t("extrasDetail")}</span></>
           )}
         </span>
         {!std && <Button size="sm" variant="outline" className="bg-white" onClick={() => setC({ ...DEFAULT_CONDITIONS, heatingUse: c.heatingUse })}>{t("resetStandard")}</Button>}
@@ -117,7 +121,7 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices, 
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex-1 text-sm text-muted-foreground">{t("pipeMetres")}</span>
               <Stepper value={c.pipeExtraMetres} onChange={(n) => set("pipeExtraMetres", n)} unit="m" />
-              <span className="tabular text-sm text-muted-foreground">+{fmt(c.pipeExtraMetres * prices.pipePerMetre)}</span>
+              {shownPrices && <span className="tabular text-sm text-muted-foreground">+{fmt(c.pipeExtraMetres * prices.pipePerMetre)}</span>}
             </div>
           )}
         </Q>
@@ -139,7 +143,7 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices, 
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex-1 text-sm text-muted-foreground">{t("oldCount")}</span>
               <Stepper value={c.oldUnitCount} onChange={(n) => set("oldUnitCount", n)} unit="kom" />
-              <span className="tabular text-sm text-muted-foreground">+{fmt(c.oldUnitCount * prices.oldUnitRemoval)}</span>
+              {shownPrices && <span className="tabular text-sm text-muted-foreground">+{fmt(c.oldUnitCount * prices.oldUnitRemoval)}</span>}
             </div>
           )}
         </Q>

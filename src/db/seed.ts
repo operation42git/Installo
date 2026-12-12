@@ -1,4 +1,4 @@
-import { count, eq, inArray } from "drizzle-orm";
+import { and, count, eq, inArray, notInArray } from "drizzle-orm";
 import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
 import { addDays, nextWorkDay, todayIn, type Duration, type Slot } from "@/domain/schedule";
 import { COUNTRIES } from "@/domain/tax";
@@ -8,6 +8,19 @@ import type { DB } from "./client";
 export const DEMO_COMPANY_ID = "demo-company";
 export const DEMO_USER_ID = "demo-user";
 const T = { marko: "demo-tech-marko", ivo: "demo-tech-ivo", luka: "demo-tech-luka" };
+export const DEMO_USER_IDS = () => DEMO_USERS.map((u) => u.id!);
+const U = { ivo: "demo-user-ivo", luka: "demo-user-luka", ana: "demo-user-ana" };
+
+/**
+ * One demo company with a person in every role, so a tester can switch role
+ * from the user menu: Marko owns it, Ana runs the office, Ivo and Luka install.
+ */
+const DEMO_USERS: (typeof s.users.$inferInsert)[] = [
+  { id: DEMO_USER_ID, name: "Marko Horvat", email: "demo@installo.example", role: "owner" as const, crewId: T.marko },
+  { id: U.ana, name: "Ana Kolar", email: "ana.demo@installo.example", role: "office" as const },
+  { id: U.ivo, name: "Ivo Babić", email: "ivo.demo@installo.example", role: "installer" as const, crewId: T.ivo },
+  { id: U.luka, name: "Luka Novak", email: "luka.demo@installo.example", role: "installer" as const, crewId: T.luka },
+].map((u) => ({ ...u, companyId: DEMO_COMPANY_ID, isDemo: true }));
 
 /**
  * SAMPLE catalog taken from the simple prototype (v0.4). Prices are gross
@@ -56,17 +69,28 @@ export async function seed(db: DB) {
       phone: "098 111 2233", email: "info@klima-horvat.example", country: "HR", currency: "EUR", locale: "hr",
       settings: DEMO_SETTINGS,
     });
+    await seedDemoUsers(db, false); // projects name their author
     await seedDemoProjects(db);
   }
   else {
     const crew = await db.select({ id: s.technicians.id }).from(s.technicians).where(eq(s.technicians.companyId, DEMO_COMPANY_ID));
     if (!crew.length) await seedDemoSchedule(db); // databases created before the calendar existed
   }
-  const [user] = await db.select().from(s.users).where(eq(s.users.id, DEMO_USER_ID));
-  if (!user) {
-    await db.insert(s.users).values({
-      id: DEMO_USER_ID, companyId: DEMO_COMPANY_ID, name: "Marko Horvat", email: "demo@installo.example", role: "owner", isDemo: true,
-    });
+  await seedDemoUsers(db, false);
+  // databases created before teams existed: add the project waiting for approval
+  const [review] = await db.select({ id: s.projects.id }).from(s.projects).where(eq(s.projects.id, "demo-vukovic"));
+  if (!review) {
+    await insertDemoProject(db, DEMO.find((d) => d.id === "demo-vukovic")!, null);
+    await db.update(s.projects).set({ createdBy: U.ivo }).where(and(eq(s.projects.id, "demo-maric"), eq(s.projects.companyId, DEMO_COMPANY_ID)));
+  }
+}
+
+/** Creates missing demo people; with reset, also puts their role and crew back. */
+async function seedDemoUsers(db: DB, reset: boolean) {
+  for (const u of DEMO_USERS) {
+    const [have] = await db.select({ id: s.users.id }).from(s.users).where(eq(s.users.id, u.id!));
+    if (!have) await db.insert(s.users).values(u);
+    else if (reset) await db.update(s.users).set({ ...u, active: true, canApprove: false, updatedAt: new Date() }).where(eq(s.users.id, u.id!));
   }
 }
 
@@ -102,6 +126,8 @@ type DemoProject = {
   id: string; name: string; phone: string; email?: string; address: string; status: s.ProjectStatus; lastStep: string;
   updated: Date; conditions?: Partial<Conditions>; rooms: DemoRoom[]; note?: string;
   sentDaysAgo?: number;
+  by?: string; // who created it (default: the owner)
+  submittedHoursAgo?: number;
 };
 
 const DEMO: DemoProject[] = [
@@ -140,7 +166,16 @@ const DEMO: DemoProject[] = [
   },
   {
     id: "demo-maric", name: "Luka Marić", phone: "092 445 9900", address: "Korzo 3, 51000 Rijeka",
-    status: "draft", lastStep: "kontakt", updated: ago(0, 0.2), rooms: [],
+    status: "draft", lastStep: "kontakt", updated: ago(0, 0.2), rooms: [], by: U.ivo,
+  },
+  {
+    id: "demo-vukovic", name: "Dario Vuković", phone: "091 778 1122", address: "Ulica Ivana Gundulića 9, 31000 Osijek",
+    status: "review", lastStep: "ponuda", updated: ago(0, 1), by: U.ivo, submittedHoursAgo: 1,
+    note: "Stan na 3. katu, vanjska jedinica na balkonu.",
+    rooms: [
+      { name: "Dnevni boravak", kw: 3.5, m2: 30, offered: P },
+      { name: "Spavaća soba", kw: 2.5, m2: 13, offered: ["daikin-perfera", "gree-pular"] },
+    ],
   },
   {
     id: "demo-horvat", name: "Ana Horvat", phone: "098 223 3445", email: "ana.horvat@primjer.hr", address: "Put Bokanjca 18, 23000 Zadar",
@@ -158,9 +193,19 @@ const DEMO: DemoProject[] = [
 async function seedDemoProjects(db: DB) {
   let seq = 0;
   for (const d of DEMO) {
-    const sent = d.sentDaysAgo !== undefined;
-    if (sent) seq++;
+    if (d.sentDaysAgo !== undefined) seq++;
+    await insertDemoProject(db, d, seq);
+  }
+  await db.update(s.companies).set({ quoteSeq: seq }).where(eq(s.companies.id, DEMO_COMPANY_ID));
+  await seedDemoSchedule(db);
+}
+
+async function insertDemoProject(db: DB, d: DemoProject, seq: number | null) {
+  {
+    const sent = d.sentDaysAgo !== undefined && seq !== null;
     await db.insert(s.projects).values({
+      createdBy: d.by ?? DEMO_USER_ID,
+      submittedAt: d.submittedHoursAgo !== undefined ? ago(0, d.submittedHoursAgo) : null,
       id: d.id, companyId: DEMO_COMPANY_ID, status: d.status, lastStep: d.lastStep,
       customerName: d.name, customerPhone: d.phone, customerEmail: d.email ?? "", siteAddress: d.address,
       conditions: { ...DEFAULT_CONDITIONS, ...d.conditions }, note: d.note ?? "",
@@ -178,8 +223,6 @@ async function seedDemoProjects(db: DB) {
       });
     }
   }
-  await db.update(s.companies).set({ quoteSeq: seq }).where(eq(s.companies.id, DEMO_COMPANY_ID));
-  await seedDemoSchedule(db);
 }
 
 /** Crew and a believable two weeks of jobs around today. */
@@ -223,5 +266,8 @@ export async function resetDemo(db: DB) {
     await db.delete(s.projects).where(eq(s.projects.companyId, DEMO_COMPANY_ID));
   }
   await db.update(s.companies).set({ settings: DEMO_SETTINGS, name: "Klima Horvat d.o.o." }).where(eq(s.companies.id, DEMO_COMPANY_ID));
+  // people the tester added go; the seeded four come back with their roles
+  await db.delete(s.users).where(and(eq(s.users.companyId, DEMO_COMPANY_ID), notInArray(s.users.id, DEMO_USERS.map((u) => u.id!))));
+  await seedDemoUsers(db, true);
   await seedDemoProjects(db);
 }
