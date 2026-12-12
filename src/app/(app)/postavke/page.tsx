@@ -7,6 +7,7 @@ import { getCatalog, listTechnicians } from "@/server/queries";
 import { CrewCard } from "./crew-card";
 import { InstallApp } from "@/components/app/install-app";
 import { SettingsForm } from "./settings-form";
+import { materialSettings } from "@/domain/materials";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("settings"))("title") };
@@ -26,6 +27,7 @@ export default async function SettingsPage() {
           name: company.name, taxId: company.taxId ?? "", contactName: company.contactName ?? "", phone: company.phone ?? "",
           installPrice: company.settings.installPrice, distributorDiscountBp: company.settings.distributorDiscountBp,
           extras: company.settings.extras, brands: company.settings.brands,
+          materials: materialSettings(company.settings.materials),
           includedPipeM: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M,
         }}
         currency={company.currency}

@@ -329,7 +329,7 @@
     "extra": {
       "crane": "Dizalica",
       "rope": "Alpinist",
-      "pipePerMetre": "Dodatni metar cijevi",
+      "pipePerMetre": "Montaža dodatnog metra cijevi",
       "pump": "Pumpa za kondenzat",
       "oldUnitRemoval": "Demontaža stare klime",
       "thickWall": "Zid deblji od 40 cm",
@@ -347,7 +347,7 @@
   "extras": {
     "crane": "Dizalica za vanjsku jedinicu",
     "rope": "Alpinist za vanjsku jedinicu",
-    "pipe": "Dodatne cijevi, {qty} m",
+    "pipe": "Montaža dodatnih cijevi, {qty} m",
     "thickWall": "Bušenje zida debljeg od 40 cm",
     "pump": "Pumpa za kondenzat",
     "newCircuit": "Novi strujni krug i osigurač",
@@ -468,6 +468,57 @@
       "limit": "Najviše {n} fotografija po projektu.",
       "storage": "Spremanje nije uspjelo. Pokušajte ponovno.",
       "generic": "Slanje nije uspjelo. Provjerite vezu i pokušajte ponovno."
+    }
+  },
+  "materials": {
+    "title": "Instalacijski materijal",
+    "hint": "Installo predlaže materijal iz prostorija i uvjeta montaže. Promijeni količinu ili cijenu, makni stavku ili dodaj svoju.",
+    "allowance": "Dodatak na duljine",
+    "allowanceHint": "Za rezove i otpad, na metre. Zadano iz Postavki.",
+    "item": "Stavka",
+    "qty": "Količina",
+    "unitPrice": "Cijena",
+    "amount": "Iznos",
+    "unit": {
+      "m": "m",
+      "pcs": "kom"
+    },
+    "proposed": "Prijedlog: {qty} {unit}",
+    "remove": "Makni",
+    "restore": "Vrati",
+    "removed": "maknuto",
+    "add": "Dodaj stavku",
+    "namePh": "Naziv stavke",
+    "reset": "Vrati prijedlog",
+    "total": "Ukupno materijal",
+    "line": "{name}, {qty} {unit}",
+    "includedNote": "Materijal je uključen u cijenu montaže, kupac ga ne vidi. Promijeni u Postavkama.",
+    "includesItemised": "Cijene uključuju opremu, standardnu montažu i {vat}. Instalacijski materijal naveden je posebno. Ponuda vrijedi {days} dana.",
+    "customerIntro": "Za svaku prostoriju odaberite klima uređaj koji vam se sviđa. Cijena uključuje uređaj, montažu i PDV, a instalacijski materijal naveden je posebno.",
+    "settings": {
+      "title": "Instalacijski materijal",
+      "hint": "Installo iz prostorija predlaže materijal za svaku ponudu. Ovdje su cijene i zadane vrijednosti.",
+      "onQuote": "Na ponudi",
+      "itemised": "Posebno, dodano na cijenu",
+      "included": "Uključeno u montažu",
+      "allowance": "Dodatak na duljine (%)",
+      "markup": "Tvoja marža na materijal (%)",
+      "prices": "Cijene materijala (s PDV-om)",
+      "perM": "/m",
+      "perPc": "/kom"
+    },
+    "name": {
+      "pipeS": "Bakrena cijev s izolacijom {size}",
+      "pipeM": "Bakrena cijev s izolacijom {size}",
+      "pipeL": "Bakrena cijev s izolacijom {size}",
+      "cable": "Povezni kabel unutarnja–vanjska",
+      "condensate": "Crijevo za kondenzat",
+      "trunking": "PVC kanalica",
+      "bracket": "Nosač vanjske jedinice",
+      "pads": "Antivibracijske podloške",
+      "smallParts": "Sitni materijal (tiple, vijci, traka, brtvilo)",
+      "powerCable": "Kabel za napajanje 3×2,5 mm²",
+      "breaker": "Osigurač"
     }
   }
 }

@@ -9,7 +9,7 @@ export const metadata = { robots: { index: false } };
 
 export default async function CustomerQuotePage({ params }: PageProps<"/p/[token]">) {
   const { token } = await params;
-  const [t, tp, format, locale] = await Promise.all([getTranslations("customer"), getTranslations("photos"), getFormatter(), getLocale()]);
+  const [t, tm, tp, format, locale] = await Promise.all([getTranslations("customer"), getTranslations("materials"), getTranslations("photos"), getFormatter(), getLocale()]);
   const { project, company, country, catalog, q, validUntil } = await loadPublicQuote(token);
   const photos = await quotePhotos(await getDb(), project.id);
   const rooms: PickerRoom[] = q.rooms.map(({ room, options }) => ({
@@ -26,13 +26,14 @@ export default async function CustomerQuotePage({ params }: PageProps<"/p/[token
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-36 pt-5">
         <div className="flex flex-col gap-1">
           <h1 className="text-xl font-semibold tracking-tight">{t("hello", { name: first })}</h1>
-          <p className="text-sm text-muted-foreground">{t("intro")}</p>
+          <p className="text-sm text-muted-foreground">{q.materials.itemised && q.materials.total > 0 ? tm("customerIntro") : t("intro")}</p>
         </div>
         <Picker
           token={token}
           rooms={rooms}
           extras={q.extras}
           extrasTotal={q.extrasTotal}
+          materials={q.materials.itemised ? { lines: q.materials.lines, total: q.materials.total } : { lines: [], total: 0 }}
           currency={company.currency}
           intlLocale={country.locale}
           contact={{ name: company.contactName ?? company.name, phone: company.phone ?? "" }}

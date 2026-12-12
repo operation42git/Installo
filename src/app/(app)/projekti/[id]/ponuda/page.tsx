@@ -14,6 +14,8 @@ import { accessWarning, DEFAULT_INCLUDED_PIPE_M, runIssues } from "@/domain/outd
 import { summarise } from "@/domain/quote";
 import { fmtKw, makeFmt } from "@/lib/format";
 import { loadProjectWithCatalog } from "@/server/load";
+import { fmtCents, materialName, materialQty } from "@/lib/materials";
+import { MaterialsEditor } from "./materials-editor";
 import { SendPanel } from "./send-panel";
 
 export async function generateMetadata() {
@@ -22,11 +24,14 @@ export async function generateMetadata() {
 
 export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/ponuda">) {
   const { id } = await params;
-  const [t, ts, te, tcu, tn, tr, tco] = await Promise.all([getTranslations("quote"), getTranslations("steps"), getTranslations("extras"), getTranslations("customer"), getTranslations("nav"), getTranslations("rooms"), getTranslations("conditions")]);
+  const [t, ts, te, tcu, tn, tr, tco, tm] = await Promise.all([getTranslations("quote"), getTranslations("steps"), getTranslations("extras"), getTranslations("customer"), getTranslations("nav"), getTranslations("rooms"), getTranslations("conditions"), getTranslations("materials")]);
   const { project, company, country, settings, catalog } = await loadProjectWithCatalog(id);
   const photos = await listPhotos(await getDb(), company.id, id);
   const fmt = makeFmt(company.currency, country.locale);
-  const q = summarise(project.rooms, project.conditions, settings, catalog.lookup);
+  const q = summarise(project.rooms, project.conditions, settings, catalog.lookup, project.materials);
+  const fmtC = fmtCents(company.currency, country.locale);
+  const includesArgs = { m: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M, vat: country.vatLabel, days: company.settings.quoteValidDays };
+  const includes = q.materials.itemised && q.materials.total > 0 ? tm("includesItemised", includesArgs) : t("includes", includesArgs);
   const seriesOf = (sid: string) => catalog.series.find((s) => s.id === sid);
   // Installer-only warnings: offered units that cannot do the room's pipe run.
   const runIssuesOf = (room: (typeof project.rooms)[number], sid: string) =>
@@ -68,6 +73,7 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
         )}
 
         <div className="grid items-start gap-4 lg:grid-cols-[1fr_320px]">
+          <div className="flex min-w-0 flex-col gap-4">
           <Card className="overflow-hidden">
             <div className="flex items-center gap-3 border-b p-4">
               <span className="flex size-8 items-center justify-center rounded-md bg-primary text-white"><Snowflake className="size-4" /></span>
@@ -111,15 +117,39 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
                   {project.conditions.multiSplit && <span className="text-xs text-muted-foreground">{t("multiNote")}</span>}
                 </div>
               )}
+              {q.materials.itemised && q.materials.lines.length > 0 && q.rooms.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <span className="font-semibold">{tm("title")}</span>
+                  {q.materials.lines.map((l) => (
+                    <div key={l.key} className="flex justify-between gap-3 text-sm text-zinc-600">
+                      <span>{materialName(tm, l)} · {materialQty(tm, l, country.locale)}</span><span className="tabular">{fmtC(l.amount)}</span>
+                    </div>
+                  ))}
+                  <div className="flex justify-between gap-3 text-sm font-medium"><span>{tm("total")}</span><span className="tabular">{fmtC(q.materials.total)}</span></div>
+                </div>
+              )}
             </div>
             <div className="border-t bg-zinc-50 p-4">
               <div className="flex justify-between gap-3">
                 <span className="text-sm">{q.chosenTotal !== null ? tcu("totalVat") : t("range")}</span>
                 <span className="tabular text-lg font-semibold">{q.chosenTotal !== null ? fmt(q.chosenTotal) : q.rooms.length ? `${fmt(q.min)}${q.max > q.min ? ` – ${fmt(q.max)}` : ""}` : "—"}</span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">{t("includes", { m: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M, vat: country.vatLabel, days: company.settings.quoteValidDays })}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{includes}</p>
             </div>
           </Card>
+          {q.rooms.length > 0 && (
+            <MaterialsEditor
+              projectId={id}
+              lines={q.materials.all}
+              edits={project.materials}
+              allowanceBp={q.materials.allowanceBp}
+              total={q.materials.total}
+              itemised={q.materials.itemised}
+              currency={company.currency}
+              intlLocale={country.locale}
+            />
+          )}
+          </div>
 
           <div className="flex flex-col gap-4">
             <SendPanel
