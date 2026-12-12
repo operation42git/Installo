@@ -6,6 +6,7 @@ import type { Company } from "@/db/schema";
 import type { CountryConfig } from "@/domain/tax";
 import type { summarise } from "@/domain/quote";
 import { fmtKw, makeFmt } from "@/lib/format";
+import { fmtCents, materialName, materialQty } from "@/lib/materials";
 import type { CatalogSeries } from "./queries";
 
 /**
@@ -26,7 +27,9 @@ const C = { ink: "#09090B", muted: "#71717A", line: "#E4E4E7", soft: "#F4F4F5", 
 const M = 48;
 
 export async function renderQuotePdf({ company, country, project, q, series }: Input): Promise<Buffer> {
-  const [t, tq, te, format] = await Promise.all([getTranslations("pdf"), getTranslations("quote"), getTranslations("extras"), getFormatter()]);
+  const [t, tq, te, tm, format] = await Promise.all([getTranslations("pdf"), getTranslations("quote"), getTranslations("extras"), getTranslations("materials"), getFormatter()]);
+  const fmtC = fmtCents(company.currency, country.locale);
+  const mat = q.materials.itemised && q.rooms.length ? q.materials.lines : [];
   const fmt = makeFmt(company.currency, country.locale);
   const kw = (k: number) => fmtKw(k, country.locale);
   const issued = project.sentAt ?? new Date();
@@ -112,6 +115,26 @@ export async function renderQuotePdf({ company, country, project, q, series }: I
     doc.moveDown(0.6);
   }
 
+  // Installation material, when charged separately
+  if (mat.length) {
+    ensure(46 + Math.min(mat.length, 6) * 16);
+    doc.font("B").fontSize(10).fillColor(C.ink).text(tm("title"), M, doc.y);
+    doc.moveDown(0.3);
+    for (const l of mat) {
+      ensure(16);
+      const y = doc.y;
+      doc.font("R").fontSize(9.5).fillColor(C.ink).text(materialName(tm, l), M + 8, y, { width: W * 0.55 });
+      const h = doc.y - y;
+      doc.fillColor(C.muted).text(materialQty(tm, l, country.locale), M + W * 0.6, y, { width: W * 0.15, align: "right" });
+      doc.fillColor(C.ink).text(fmtC(l.amount), M, y, { width: W, align: "right" });
+      doc.y = y + Math.max(16, h + 4);
+    }
+    const y = doc.y;
+    doc.font("B").fontSize(9.5).fillColor(C.ink).text(tm("total"), M + 8, y).text(fmtC(q.materials.total), M, y, { width: W, align: "right" });
+    doc.y = y + 16;
+    doc.moveDown(0.6);
+  }
+
   // Total
   ensure(70);
   const ty = doc.y + 4;
@@ -122,7 +145,7 @@ export async function renderQuotePdf({ company, country, project, q, series }: I
   doc.font("B").fontSize(14).fillColor(C.blue).text(totalValue, M, ty + 9, { width: W - 10, align: "right" });
   doc.y = ty + 44;
   doc.font("R").fontSize(8.5).fillColor(C.muted)
-    .text(tq("includes", { vat: country.vatLabel, days: company.settings.quoteValidDays }), M, doc.y, { width: W });
+    .text((mat.length ? tm : tq)(mat.length ? "includesItemised" : "includes", { vat: country.vatLabel, days: company.settings.quoteValidDays }), M, doc.y, { width: W });
 
   // Footer on every page
   const range = doc.bufferedPageRange();

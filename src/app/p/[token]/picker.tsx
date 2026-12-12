@@ -6,6 +6,8 @@ import { UnitPicture } from "@/components/unit-picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import type { ExtraLine } from "@/domain/conditions";
+import type { MaterialLine } from "@/domain/materials";
+import { fmtCents, materialName, materialQty } from "@/lib/materials";
 import type { Currency } from "@/domain/money";
 import { fmtKw, makeFmt } from "@/lib/format";
 import { customerChoose } from "@/server/actions";
@@ -16,13 +18,17 @@ export type PickerRoom = {
   options: { seriesId: string; brand: string; name: string; tagline: string; imageUrl: string | null; total: number }[];
 };
 
-export function Picker({ token, rooms, extras, extrasTotal, currency, intlLocale, contact }: {
+export function Picker({ token, rooms, extras, extrasTotal, materials, currency, intlLocale, contact }: {
   token: string; rooms: PickerRoom[]; extras: ExtraLine[]; extrasTotal: number; currency: Currency; intlLocale: string;
+  /** Itemised installation material (already inside extrasTotal); empty when it is included in installation. */
+  materials: { lines: MaterialLine[]; total: number };
   contact: { name: string; phone: string };
 }) {
   const t = useTranslations("customer");
   const tq = useTranslations("quote");
   const te = useTranslations("extras");
+  const tm = useTranslations("materials");
+  const fmtC = fmtCents(currency, intlLocale);
   const fmt = makeFmt(currency, intlLocale);
   const [picks, setPicks] = useState<Record<string, string>>(() =>
     Object.fromEntries(rooms.filter((r) => r.chosen).map((r) => [r.id, r.chosen!])),
@@ -69,6 +75,18 @@ export function Picker({ token, rooms, extras, extrasTotal, currency, intlLocale
         <Card className="flex flex-col gap-1 p-4">
           <span className="font-semibold">{tq("extras")}</span>
           {extras.map((x) => <div key={x.key} className="flex justify-between text-sm text-zinc-600"><span>{te(x.key as "crane", { qty: x.qty })}</span><span className="tabular">{fmt(x.amount)}</span></div>)}
+        </Card>
+      )}
+
+      {materials.lines.length > 0 && (
+        <Card className="flex flex-col gap-1 p-4">
+          <span className="font-semibold">{tm("title")}</span>
+          {materials.lines.map((l) => (
+            <div key={l.key} className="flex justify-between gap-3 text-sm text-zinc-600">
+              <span>{materialName(tm, l)} · {materialQty(tm, l, intlLocale)}</span><span className="tabular shrink-0">{fmtC(l.amount)}</span>
+            </div>
+          ))}
+          <div className="flex justify-between gap-3 text-sm font-medium"><span>{tm("total")}</span><span className="tabular">{fmtC(materials.total)}</span></div>
         </Card>
       )}
 

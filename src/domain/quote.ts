@@ -31,7 +31,7 @@ export function optionTotal(lookup: PriceLookup, s: QuoteSettings, seriesId: str
   return { equipment, install: s.installPrice, total: equipment + s.installPrice };
 }
 
-export function summarise(rooms: QuoteRoom[], c: Conditions, s: QuoteSettings, lookup: PriceLookup, edits: MaterialEdits = {}) {
+export function summarise(rooms: QuoteRoom[], c: Conditions, s: QuoteSettings, lookup: PriceLookup, edits: MaterialEdits) {
   const extras = extraLines(c, s.extras);
   const materials = summariseMaterials(rooms, c, s.materials, edits);
   // Itemised material is charged on top; otherwise it sits inside the installation price.
