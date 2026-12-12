@@ -530,7 +530,8 @@
       "smallParts": "Small parts (plugs, screws, tape, sealant)",
       "powerCable": "Power cable 3×2.5 mm²",
       "breaker": "Circuit breaker"
-    }
+    },
+    "hintNoPrices": "Check and adjust the quantities, remove what isn't needed and add your own items. The owner sets the prices."
   },
   "approval": {
     "submitTitle": "Send for approval",

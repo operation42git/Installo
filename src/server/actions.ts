@@ -13,6 +13,7 @@ import { OUTDOOR_PLACES } from "@/domain/outdoor";
 import { estimateKw, stepKw } from "@/domain/sizing";
 import { suggest } from "@/domain/suggest";
 import { extractContact, extractRooms } from "@/ai/extract";
+import { keepStoredPrices } from "@/domain/hide-prices";
 import { canApprove, canManageCompany, canManageCrews, canSeePrices, canSendQuote } from "@/domain/roles";
 import { currentCompany, currentUser, visibleProject } from "./company";
 import { getCatalog, listAppointments } from "./queries";
@@ -243,9 +244,10 @@ const MaterialEditsInput = z.object({
 
 /** Stores the installer's changes to the proposed material list; {} goes back to the proposal. */
 export async function saveMaterials(projectId: string, edits: MaterialEdits) {
-  const { user } = await ownProject(projectId);
-  if (!canSeePrices(user)) throw new Error("Material prices are for owner and office");
-  await touch(projectId, { materials: MaterialEditsInput.parse(edits) });
+  const { user, project } = await ownProject(projectId);
+  const parsed = MaterialEditsInput.parse(edits);
+  // installers change quantities and lines, never prices
+  await touch(projectId, { materials: canSeePrices(user) ? parsed : keepStoredPrices(parsed, project.materials) });
   revalidatePath(`/projekti/${projectId}/ponuda`);
 }
 

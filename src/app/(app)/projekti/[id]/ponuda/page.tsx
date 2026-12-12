@@ -18,6 +18,7 @@ import { fmtKw, makeFmt } from "@/lib/format";
 import { loadProjectWithCatalog } from "@/server/load";
 import { fmtCents, materialName, materialQty } from "@/lib/materials";
 import { MaterialsEditor } from "./materials-editor";
+import { withoutMaterialPrices } from "@/domain/hide-prices";
 import { SendPanel } from "./send-panel";
 import { ReturnButton, ReturnedNote, SubmitPanel } from "./approval-panel";
 
@@ -138,7 +139,7 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
                   {project.conditions.multiSplit && <span className="text-xs text-muted-foreground">{t("multiNote")}</span>}
                 </div>
               )}
-              {q.materials.itemised && q.materials.lines.length > 0 && q.rooms.length > 0 && (
+              {can.seePrices && q.materials.itemised && q.materials.lines.length > 0 && q.rooms.length > 0 && (
                 <div className="flex flex-col gap-1">
                   <span className="font-semibold">{tm("title")}</span>
                   {q.materials.lines.map((l) => (
@@ -158,13 +159,14 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
               <p className="mt-1 text-xs text-muted-foreground">{includes}</p>
             </div>}
           </Card>
-          {q.rooms.length > 0 && can.seePrices && (
+          {q.rooms.length > 0 && (
             <MaterialsEditor
               projectId={id}
-              lines={q.materials.all}
-              edits={project.materials}
+              lines={can.seePrices ? q.materials.all : q.materials.all.map((l) => ({ ...l, unitPrice: 0, amount: 0 }))}
+              edits={can.seePrices ? project.materials : withoutMaterialPrices(project.materials)}
               allowanceBp={q.materials.allowanceBp}
-              total={q.materials.total}
+              hidePrices={!can.seePrices}
+              total={can.seePrices ? q.materials.total : 0}
               itemised={q.materials.itemised}
               currency={company.currency}
               intlLocale={country.locale}

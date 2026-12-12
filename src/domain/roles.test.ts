@@ -53,3 +53,18 @@ describe("pricesToRanks", () => {
     expect(out.find((s) => s.id === "c")!.units).toEqual([{ kw: 2.5, price: 2 }]);
   });
 });
+
+describe("keepStoredPrices", () => {
+  it("lets an installer change quantities but not prices", async () => {
+    const { keepStoredPrices } = await import("./hide-prices");
+    const stored = { lines: { copper: { unitPrice: 900 } }, custom: [{ id: "x", name: "Nosač", unit: "pcs" as const, qty: 1, unitPrice: 2500 }] };
+    const next = {
+      lines: { copper: { qty: 12, unitPrice: 1 }, cable: { qty: 3, unitPrice: 5 } },
+      custom: [{ id: "x", name: "Nosač", unit: "pcs" as const, qty: 2, unitPrice: 1 }, { id: "y", name: "Pumpa", unit: "pcs" as const, qty: 1, unitPrice: 99999 }],
+    };
+    expect(keepStoredPrices(next, stored)).toEqual({
+      lines: { copper: { qty: 12, unitPrice: 900 }, cable: { qty: 3 } },
+      custom: [{ id: "x", name: "Nosač", unit: "pcs", qty: 2, unitPrice: 2500 }, { id: "y", name: "Pumpa", unit: "pcs", qty: 1, unitPrice: 0 }],
+    });
+  });
+});

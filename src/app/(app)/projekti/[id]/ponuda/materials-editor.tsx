@@ -21,9 +21,11 @@ const toNum = (v: string) => Math.max(0, Math.round((parseFloat(v.replace(",", "
  * job, editable quantity and price, remove/restore, own lines. Every change
  * is saved at once and the server recomputes the list.
  */
-export function MaterialsEditor({ projectId, lines, edits, allowanceBp, total, itemised, currency, intlLocale }: {
+export function MaterialsEditor({ projectId, lines, edits, allowanceBp, total, itemised, currency, intlLocale, hidePrices = false }: {
   projectId: string; lines: MaterialLine[]; edits: MaterialEdits; allowanceBp: number; total: number;
   itemised: boolean; currency: Currency; intlLocale: string;
+  /** Installers: quantities and lines only; the server keeps the prices. */
+  hidePrices?: boolean;
 }) {
   const t = useTranslations("materials");
   const fmt = fmtCents(currency, intlLocale);
@@ -53,8 +55,8 @@ export function MaterialsEditor({ projectId, lines, edits, allowanceBp, total, i
         <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-zinc-100 text-zinc-700"><Wrench className="size-4" /></span>
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="font-semibold">{t("title")}</span>
-          <span className="text-xs text-muted-foreground">{t("hint")}</span>
-          {!itemised && <span className="text-xs text-amber-700">{t("includedNote")}</span>}
+          <span className="text-xs text-muted-foreground">{hidePrices ? t("hintNoPrices") : t("hint")}</span>
+          {!itemised && !hidePrices && <span className="text-xs text-amber-700">{t("includedNote")}</span>}
         </div>
         {pending && <Loader2 className="size-4 animate-spin text-muted-foreground" />}
       </div>
@@ -75,13 +77,15 @@ export function MaterialsEditor({ projectId, lines, edits, allowanceBp, total, i
                   onBlur={(e) => { const v = toNum(e.target.value); if (v !== l.qty) patch(l, { qty: v }); }} className="h-9 pr-9 text-right" />
                 <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{t(`unit.${l.unit}`)}</span>
               </div>
-              <span className="text-xs text-muted-foreground">×</span>
-              <div className="relative w-28">
-                <Input aria-label={t("unitPrice")} inputMode="decimal" disabled={l.removed} defaultValue={toUnits(l.unitPrice)}
-                  onBlur={(e) => { const v = toCents(e.target.value); if (v !== l.unitPrice) patch(l, { unitPrice: v }); }} className="h-9 pr-10 text-right" />
-                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{currency}</span>
-              </div>
-              <span className="tabular w-24 text-right text-sm font-medium">{l.removed ? t("removed") : fmt(l.amount)}</span>
+              {!hidePrices && <>
+                <span className="text-xs text-muted-foreground">×</span>
+                <div className="relative w-28">
+                  <Input aria-label={t("unitPrice")} inputMode="decimal" disabled={l.removed} defaultValue={toUnits(l.unitPrice)}
+                    onBlur={(e) => { const v = toCents(e.target.value); if (v !== l.unitPrice) patch(l, { unitPrice: v }); }} className="h-9 pr-10 text-right" />
+                  <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{currency}</span>
+                </div>
+              </>}
+              {(!hidePrices || l.removed) && <span className="tabular w-24 text-right text-sm font-medium">{l.removed ? t("removed") : fmt(l.amount)}</span>}
               <Button size="icon" variant="ghost" className="size-8" aria-label={l.removed ? t("restore") : t("remove")} title={l.removed ? t("restore") : t("remove")}
                 onClick={() => patch(l, { removed: !l.removed })}>
                 {l.removed ? <Undo2 className="size-4" /> : <Trash2 className="size-4" />}
@@ -98,10 +102,10 @@ export function MaterialsEditor({ projectId, lines, edits, allowanceBp, total, i
             <option value="m">{t("unit.m")}</option>
           </select>
           <Input aria-label={t("qty")} inputMode="decimal" value={draft.qty} onChange={(e) => setDraft({ ...draft, qty: e.target.value })} className="h-9 w-16 text-right" />
-          <div className="relative w-28">
+          {!hidePrices && <div className="relative w-28">
             <Input aria-label={t("unitPrice")} placeholder={t("unitPrice")} inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} className="h-9 pr-10 text-right" />
             <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">{currency}</span>
-          </div>
+          </div>}
           <Button size="sm" variant="outline" disabled={!draft.name.trim() || pending} onClick={addCustom}><Plus />{t("add")}</Button>
         </div>
       </div>
@@ -117,8 +121,10 @@ export function MaterialsEditor({ projectId, lines, edits, allowanceBp, total, i
           </span>
         </label>
         {hasEdits && <Button size="sm" variant="ghost" disabled={pending} onClick={() => save({})}><RotateCcw />{t("reset")}</Button>}
-        <span className="ml-auto text-sm">{t("total")}</span>
-        <span className="tabular font-semibold">{fmt(total)}</span>
+        {!hidePrices && <>
+          <span className="ml-auto text-sm">{t("total")}</span>
+          <span className="tabular font-semibold">{fmt(total)}</span>
+        </>}
       </div>
     </Card>
   );

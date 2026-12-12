@@ -530,7 +530,8 @@
       "smallParts": "Sitni materijal (tiple, vijci, traka, brtvilo)",
       "powerCable": "Kabel za napajanje 3×2,5 mm²",
       "breaker": "Osigurač"
-    }
+    },
+    "hintNoPrices": "Provjeri i prilagodi količine, makni što ne treba i dodaj svoje stavke. Cijene postavlja vlasnik."
   },
   "approval": {
     "submitTitle": "Pošalji na odobrenje",
