@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { estimateKw, effectiveKw, r32Check, stepKw } from "./sizing";
-import { DEFAULT_CONDITIONS, extraLines, isStandard } from "./conditions";
+import { DEFAULT_CONDITIONS, extraLines, isStandard, withDefaults } from "./conditions";
+import { accessWarning, extraPipeMetres, runIssues } from "./outdoor";
 import { summarise, estimateDuration, type QuoteSettings } from "./quote";
 import { gross, net } from "./tax";
 import { formatMoney } from "./money";
@@ -82,5 +83,50 @@ describe("tax and money", () => {
   });
   it("formats per locale and currency", () => {
     expect(formatMoney({ amount: 418000, currency: "EUR" }, "hr-HR")).toMatch(/4\.180\s?€/);
+  });
+});
+
+describe("outdoor unit run", () => {
+  const limits = { minPipeM: 2, maxPipeM: 20, maxHeightOutAboveM: 15, maxHeightOutBelowM: 8 };
+  it("passes a standard run and unknown limits", () => {
+    expect(runIssues({ pipeM: null, heightM: null }, limits)).toEqual([]);
+    expect(runIssues({ pipeM: 50, heightM: 30 }, undefined)).toEqual([]);
+    expect(runIssues({ pipeM: 50, heightM: 30 }, { minPipeM: null, maxPipeM: null, maxHeightOutAboveM: null, maxHeightOutBelowM: null })).toEqual([]);
+  });
+  it("flags pipe too long or too short", () => {
+    expect(runIssues({ pipeM: 22, heightM: null }, limits)).toEqual([{ kind: "pipeLong", value: 22, limit: 20 }]);
+    expect(runIssues({ pipeM: 1, heightM: null }, limits)).toEqual([{ kind: "pipeShort", value: 1, limit: 2 }]);
+  });
+  it("checks the height limit by direction", () => {
+    expect(runIssues({ pipeM: 12, heightM: 10 }, limits)).toEqual([]);
+    expect(runIssues({ pipeM: 12, heightM: -10 }, limits)).toEqual([{ kind: "heightBelow", value: 10, limit: 8 }]);
+    expect(runIssues({ pipeM: 18, heightM: 16 }, limits)).toEqual([{ kind: "heightAbove", value: 16, limit: 15 }]);
+  });
+  it("needs at least as much pipe as the height difference", () => {
+    expect(runIssues({ pipeM: 5, heightM: 7 }, limits)).toEqual([{ kind: "pipeShort", value: 5, limit: 7 }]);
+  });
+  it("counts metres beyond the included run, rounded up per room", () => {
+    expect(extraPipeMetres([{ pipeM: null }, { pipeM: 3 }, { pipeM: 7.5 }, { pipeM: 10 }], 4)).toBe(4 + 6);
+  });
+  it("warns about a high wall mount reached from a ladder", () => {
+    expect(accessWarning({ outdoorPlace: "wall", outdoorHeightM: 9, access: "ground" })).toBe(true);
+    expect(accessWarning({ outdoorPlace: "wall", outdoorHeightM: 9, access: "crane" })).toBe(false);
+    expect(accessWarning({ outdoorPlace: "balcony", outdoorHeightM: 9, access: "ground" })).toBe(false);
+    expect(accessWarning({ outdoorPlace: "wall", outdoorHeightM: 3, access: "ground" })).toBe(false);
+  });
+  it("prices room pipe beyond the included metres as one extra line", () => {
+    const rooms = [
+      { id: "1", name: "Dnevni", kw: 3.5, offered: ["a"], pipeM: 9 },
+      { id: "2", name: "Spavaća", kw: 2.5, offered: ["a"], pipeM: 6 },
+      { id: "3", name: "Bez ponude", kw: 2.5, offered: [], pipeM: 30 },
+    ];
+    const q = summarise(rooms, DEFAULT_CONDITIONS, { ...settings, includedPipeM: 4 }, lookup);
+    expect(q.extras).toEqual([{ key: "pipe", qty: 7, unitPrice: 3000, amount: 21000 }]);
+  });
+  it("fills fields missing from older saved projects", () => {
+    const c = withDefaults({ access: "crane" });
+    expect(c.access).toBe("crane");
+    expect(c.outdoorPlace).toBe("wall");
+    expect(c.outdoorHeightM).toBe(0);
   });
 });

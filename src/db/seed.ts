@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, notInArray } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, notInArray } from "drizzle-orm";
 import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
 import { addDays, nextWorkDay, todayIn, type Duration, type Slot } from "@/domain/schedule";
 import { COUNTRIES } from "@/domain/tax";
@@ -48,6 +48,34 @@ const SERIES = [
     tagline: { hr: "Najniža cijena, Wi-Fi modul", en: "Lowest price, Wi-Fi module" }, colors: ["Bijela"] },
 ];
 
+/**
+ * SAMPLE installation limits per series: [small classes up to 3.5 kW, 5.0 kW and up],
+ * each [min pipe, max pipe, max height difference] in metres. Shaped like
+ * manufacturer data for single splits (same height limit in both directions);
+ * real values per model come with the catalog fill.
+ */
+const LIMITS: Record<string, [[number, number, number], [number, number, number]]> = {
+  "daikin-perfera": [[1.5, 20, 15], [1.5, 30, 20]],
+  "daikin-comfora": [[1.5, 15, 12], [1.5, 20, 15]],
+  "mitsubishi-ln": [[2, 20, 12], [2, 30, 15]],
+  "mitsubishi-ay": [[2, 20, 12], [2, 30, 15]],
+  "samsung-windfree": [[3, 15, 8], [3, 30, 20]],
+  "gree-pular": [[3, 15, 10], [3, 25, 10]],
+};
+const limitsFor = (seriesId: string, kw: number) => {
+  const l = LIMITS[seriesId]?.[kw <= 3.5 ? 0 : 1];
+  return l ? { minPipeM: l[0], maxPipeM: l[1], maxHeightOutAboveM: l[2], maxHeightOutBelowM: l[2] } : {};
+};
+
+/** Databases seeded before units had limits get the sample values once. */
+async function backfillLimits(db: DB) {
+  const missing = await db.select({ id: s.units.id, seriesId: s.units.seriesId, kw: s.units.kw }).from(s.units).where(isNull(s.units.maxPipeM));
+  for (const u of missing) {
+    const l = limitsFor(u.seriesId, u.kw);
+    if (Object.keys(l).length) await db.update(s.units).set(l).where(eq(s.units.id, u.id));
+  }
+}
+
 const DEMO_SETTINGS: s.CompanySettings = {
   installPrice: 35000,
   extras: { crane: 16000, rope: 22000, pipePerMetre: 3000, pump: 12000, oldUnitRemoval: 8000, thickWall: 6000, newCircuit: 15000 },
@@ -55,12 +83,14 @@ const DEMO_SETTINGS: s.CompanySettings = {
   installCostBp: 4500,
   brands: ["Daikin", "Mitsubishi Electric", "Samsung", "Gree"],
   quoteValidDays: 15,
+  includedPipeM: 4,
 };
 
 /** Runs on every start: creates whatever is missing, never overwrites. */
 export async function seed(db: DB) {
   const [{ n: seriesCount }] = await db.select({ n: count() }).from(s.series);
   if (seriesCount === 0) await seedCatalog(db);
+  else await backfillLimits(db);
 
   const [company] = await db.select().from(s.companies).where(eq(s.companies.id, DEMO_COMPANY_ID));
   if (!company) {
@@ -104,7 +134,7 @@ async function seedCatalog(db: DB) {
       const unitId = `${x.id}-${k10(kw)}`;
       await db.insert(s.units).values({
         id: unitId, seriesId: x.id, kw, heatKw: Math.min(8.5, Math.round((kw * 1.15 + 0.2) * 10) / 10),
-        model: x.model(kw), r32MinM2: R32[kw],
+        model: x.model(kw), r32MinM2: R32[kw], ...limitsFor(x.id, kw),
       });
       await db.insert(s.prices).values({
         id: `${unitId}-eur`, unitId, companyId: null, currency: "EUR",
@@ -121,7 +151,7 @@ const ago = (days: number, hours = 0) => new Date(Date.now() - days * day - hour
 const P = ["daikin-perfera", "gree-pular", "mitsubishi-ln"];
 const H = ["daikin-perfera", "mitsubishi-ay", "mitsubishi-ln"];
 
-type DemoRoom = { name: string; kw: number; m2?: number; sunny?: boolean; offered?: string[]; chosen?: string };
+type DemoRoom = { name: string; kw: number; m2?: number; sunny?: boolean; offered?: string[]; chosen?: string; pipeM?: number; heightM?: number };
 type DemoProject = {
   id: string; name: string; phone: string; email?: string; address: string; status: s.ProjectStatus; lastStep: string;
   updated: Date; conditions?: Partial<Conditions>; rooms: DemoRoom[]; note?: string;
@@ -133,12 +163,12 @@ type DemoProject = {
 const DEMO: DemoProject[] = [
   {
     id: "demo-kovacic", name: "Ivan Kovačić", phone: "098 765 4321", email: "ivan.kovacic@primjer.hr", address: "Žnjan 5, 21000 Split",
-    status: "sent", lastStep: "ponuda", updated: ago(2), sentDaysAgo: 2, conditions: { access: "crane" },
+    status: "sent", lastStep: "ponuda", updated: ago(2), sentDaysAgo: 2, conditions: { access: "crane", outdoorPlace: "roof", outdoorHeightM: 3 },
     note: "Kuća, vanjske jedinice na krovu garaže.",
     rooms: [
       { name: "Dnevni boravak", kw: 3.5, m2: 32, offered: P },
-      { name: "Spavaća soba", kw: 2.5, m2: 14, offered: ["daikin-perfera", "gree-pular"] },
-      { name: "Dječja soba", kw: 2.0, m2: 11, offered: ["daikin-perfera", "gree-pular"] },
+      { name: "Spavaća soba", kw: 2.5, m2: 14, offered: ["daikin-perfera", "gree-pular"], pipeM: 7, heightM: -2.5 },
+      { name: "Dječja soba", kw: 2.0, m2: 11, offered: ["daikin-perfera", "gree-pular"], pipeM: 8, heightM: -2.5 },
     ],
   },
   {
@@ -149,18 +179,17 @@ const DEMO: DemoProject[] = [
   {
     id: "demo-peric", name: "Tomislav Perić", phone: "091 556 7788", email: "tperic@primjer.hr", address: "Perkovčeva 12, 10430 Samobor",
     status: "scheduled", lastStep: "ponuda", updated: ago(1), sentDaysAgo: 6,
-    conditions: { pipeOver: true, pipeExtraMetres: 4 },
     rooms: [
-      { name: "Dnevni boravak", kw: 5.0, m2: 40, sunny: true, offered: P, chosen: "mitsubishi-ln" },
+      { name: "Dnevni boravak", kw: 5.0, m2: 40, sunny: true, offered: P, chosen: "mitsubishi-ln", pipeM: 8 },
       { name: "Spavaća soba", kw: 2.5, m2: 15, offered: P, chosen: "mitsubishi-ln" },
     ],
   },
   {
     id: "demo-juric", name: "Petra Jurić", phone: "099 321 4455", email: "petra@juric-ured.example", address: "Zagrebačka 77, 10410 Velika Gorica",
-    status: "draft", lastStep: "radovi", updated: ago(0, 1), conditions: { heatingUse: "main", newCircuit: true },
-    note: "Poslovni prostor, grijanje zimi glavno.",
+    status: "draft", lastStep: "radovi", updated: ago(0, 1), conditions: { heatingUse: "main", newCircuit: true, outdoorPlace: "roof" },
+    note: "Poslovni prostor, grijanje zimi glavno. Vanjske jedinice na krovu zgrade, 4 kata iznad.",
     rooms: [
-      { name: "Ured", kw: 3.5, m2: 22, offered: H },
+      { name: "Ured", kw: 3.5, m2: 22, offered: H, pipeM: 18, heightM: 13 },
       { name: "Sala za sastanke", kw: 5.0, m2: 35, offered: [] },
     ],
   },
@@ -180,7 +209,7 @@ const DEMO: DemoProject[] = [
   {
     id: "demo-horvat", name: "Ana Horvat", phone: "098 223 3445", email: "ana.horvat@primjer.hr", address: "Put Bokanjca 18, 23000 Zadar",
     status: "sent", lastStep: "ponuda", updated: ago(6), sentDaysAgo: 6,
-    conditions: { access: "rope", oldUnit: true, oldUnitCount: 2, condensatePump: true },
+    conditions: { access: "rope", outdoorPlace: "wall", outdoorHeightM: 9, oldUnit: true, oldUnitCount: 2, condensatePump: true },
     rooms: [
       { name: "Dnevni boravak", kw: 5.0, m2: 45, offered: P },
       { name: "Kuhinja", kw: 2.5, m2: 16, offered: ["gree-pular", "daikin-comfora"] },
@@ -220,6 +249,7 @@ async function insertDemoProject(db: DB, d: DemoProject, seq: number | null) {
       await db.insert(s.rooms).values({
         id: `${d.id}-r${sort}`, projectId: d.id, sort: sort++, name: r.name, kw: r.kw, m2: r.m2 ?? null,
         sunny: r.sunny ?? false, offered: r.offered ?? [], chosen: r.chosen ?? null,
+        pipeM: r.pipeM ?? null, heightM: r.heightM ?? null,
       });
     }
   }

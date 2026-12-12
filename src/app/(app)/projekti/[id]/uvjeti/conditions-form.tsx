@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight, ChevronLeft, CircleCheck, Droplet, Drill, Gauge, GitBranchPlus, Info, Building, Loader2, Minus, Plus,
-  Ruler, Snowflake, Trash2, TriangleAlert,
+  MapPin, Ruler, Snowflake, Trash2, TriangleAlert,
 } from "lucide-react";
 import { Page, PageHeader } from "@/components/app/page-header";
 import { ActionBar } from "@/components/flow/action-bar";
@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { extraLines, isStandard, DEFAULT_CONDITIONS, type Conditions, type ExtraPrices } from "@/domain/conditions";
 import type { Currency } from "@/domain/money";
+import { accessWarning, OUTDOOR_PLACES } from "@/domain/outdoor";
 import { makeFmt } from "@/lib/format";
 import { saveConditions } from "@/server/actions";
 import { cn } from "@/lib/utils";
@@ -44,12 +45,13 @@ return (
 
 const NO_PRICES: ExtraPrices = { crane: 0, rope: 0, pipePerMetre: 0, pump: 0, oldUnitRemoval: 0, thickWall: 0, newCircuit: 0 };
 
-export function ConditionsForm({ projectId, initial, note: initialNote, prices: shownPrices, currency, intlLocale }: {
+export function ConditionsForm({ projectId, initial, note: initialNote, prices: shownPrices, includedPipeM, currency, intlLocale }: {
   projectId: string;
   initial: Conditions;
   note: string;
   /** null for installers, who work without prices. */
   prices: ExtraPrices | null;
+  includedPipeM: number;
   currency: Currency;
   intlLocale: string;
 }) {
@@ -92,12 +94,12 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices: 
         {std ? <CircleCheck className="size-4 shrink-0 text-success" /> : <TriangleAlert className="size-4 shrink-0 text-warning" />}
         <span className="flex-1">
           {std ? (
-            <><b className="font-medium">{t("standard")}</b> <span className="hidden md:inline">{t("standardDetail")}</span></>
+            <><b className="font-medium">{t("standard")}</b> <span className="hidden md:inline">{t("standardDetail", { m: includedPipeM })}</span></>
           ) : (
             <><b className="font-medium">{lines.length ? (shownPrices ? t("extrasCount", { n: lines.length, amount: fmt(total) }) : t("extrasCountPlain", { n: lines.length })) : t("multiYes")}</b> <span className="hidden md:inline">{t("extrasDetail")}</span></>
           )}
         </span>
-        {!std && <Button size="sm" variant="outline" className="bg-white" onClick={() => setC({ ...DEFAULT_CONDITIONS, heatingUse: c.heatingUse })}>{t("resetStandard")}</Button>}
+        {!std && <Button size="sm" variant="outline" className="bg-white" onClick={() => setC({ ...DEFAULT_CONDITIONS, heatingUse: c.heatingUse, outdoorPlace: c.outdoorPlace, outdoorHeightM: c.outdoorHeightM })}>{t("resetStandard")}</Button>}
       </div>
 
       <Card className="flex flex-col gap-3 p-4">
@@ -110,21 +112,37 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices: 
       </Card>
 
       <Card className="divide-y overflow-hidden">
+        <Q icon={MapPin} q={t("placeQ")} ex={false}>
+          <Segmented value={c.outdoorPlace} onChange={(v) => set("outdoorPlace", v)} options={OUTDOOR_PLACES.map((v) => ({ value: v, label: t(`place.${v}`) }))} />
+          {(c.outdoorPlace === "wall" || c.outdoorPlace === "roof") && (
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="flex-1 text-sm text-muted-foreground">{t("heightQ")}</span>
+              <Stepper value={c.outdoorHeightM} onChange={(n) => set("outdoorHeightM", n)} unit="m" min={0} />
+            </div>
+          )}
+          <span className="text-sm text-muted-foreground">{t("runHint")}</span>
+        </Q>
         <Q icon={Building} q={t("accessQ")} ex={c.access !== "ground"}>
           <Segmented standard="ground" value={c.access} onChange={(v) => set("access", v)} options={(["ground", "crane", "rope"] as const).map((v) => ({ value: v, label: t(`access.${v}`) }))} />
           {c.access === "crane" && priceNote(prices.crane)}
           {c.access === "rope" && priceNote(prices.rope)}
+          {accessWarning(c) && (
+            <span className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-2.5 text-sm text-amber-900">
+              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" />{t("accessWarn", { m: c.outdoorHeightM })}
+            </span>
+          )}
         </Q>
-        <Q icon={Ruler} q={t("pipeQ")} ex={c.pipeOver}>
-          <Segmented standard="std" value={c.pipeOver ? "ex" : "std"} onChange={(v) => set("pipeOver", v === "ex")} options={yn(t("yes"), t("pipeLonger"))} />
-          {c.pipeOver && (
+        {c.pipeOver && (
+          <Q icon={Ruler} q={t("pipeQ", { m: includedPipeM })} ex>
+            <Segmented standard="std" value="ex" onChange={(v) => set("pipeOver", v === "ex")} options={yn(t("yes"), t("pipeLonger"))} />
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex-1 text-sm text-muted-foreground">{t("pipeMetres")}</span>
               <Stepper value={c.pipeExtraMetres} onChange={(n) => set("pipeExtraMetres", n)} unit="m" />
               {shownPrices && <span className="tabular text-sm text-muted-foreground">+{fmt(c.pipeExtraMetres * prices.pipePerMetre)}</span>}
             </div>
-          )}
-        </Q>
+            <span className="text-sm text-muted-foreground">{t("pipeLegacy")}</span>
+          </Q>
+        )}
         <Q icon={Drill} q={t("wallQ")} ex={c.thickWall}>
           <Segmented standard="std" value={c.thickWall ? "ex" : "std"} onChange={(v) => set("thickWall", v === "ex")} options={yn(t("yes"), t("wallThicker"))} />
           {c.thickWall && priceNote(prices.thickWall)}

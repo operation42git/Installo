@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { appointments, prices, projects, rooms, series, technicians, units, type Company } from "@/db/schema";
+import { withDefaults } from "@/domain/conditions";
 import { addDays } from "@/domain/schedule";
 import { COUNTRIES } from "@/domain/tax";
 import type { QuoteSettings } from "@/domain/quote";
@@ -19,6 +20,7 @@ export async function listProjects(companyId: string, viewer?: Actor & { crewId:
     : ps;
   return visible.map((p) => ({
     ...p,
+    conditions: withDefaults(p.conditions),
     rooms: rs.filter((r) => r.projectId === p.id).sort((a, b) => a.sort - b.sort),
     appointment: ap.find((a) => a.projectId === p.id && a.kind === "install") ?? null,
   }));
@@ -29,7 +31,7 @@ export async function getProject(companyId: string, id: string) {
   const [p] = await db.select().from(projects).where(and(eq(projects.id, id), eq(projects.companyId, companyId)));
   if (!p) return null;
   const rs = await db.select().from(rooms).where(eq(rooms.projectId, id)).orderBy(asc(rooms.sort), asc(rooms.createdAt));
-  return { ...p, rooms: rs };
+  return { ...p, conditions: withDefaults(p.conditions), rooms: rs };
 }
 
 export async function getProjectByToken(token: string) {
@@ -37,7 +39,7 @@ export async function getProjectByToken(token: string) {
   const [p] = await db.select().from(projects).where(eq(projects.shareToken, token));
   if (!p) return null;
   const rs = await db.select().from(rooms).where(eq(rooms.projectId, p.id)).orderBy(asc(rooms.sort), asc(rooms.createdAt));
-  return { ...p, rooms: rs };
+  return { ...p, conditions: withDefaults(p.conditions), rooms: rs };
 }
 
 export type CatalogSeries = Awaited<ReturnType<typeof getCatalog>>["series"][number];
@@ -73,6 +75,7 @@ export function quoteSettings(c: Company): QuoteSettings {
     extras: c.settings.extras,
     distributorDiscountBp: c.settings.distributorDiscountBp,
     installCostBp: c.settings.installCostBp,
+    includedPipeM: c.settings.includedPipeM,
   };
 }
 

@@ -8,6 +8,7 @@ import { getDb } from "@/db/client";
 import { appointments, companies, projects, rooms, technicians, type CompanySettings } from "@/db/schema";
 import { canBook, DURATIONS, SLOTS, addDays } from "@/domain/schedule";
 import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
+import { OUTDOOR_PLACES } from "@/domain/outdoor";
 import { estimateKw, stepKw } from "@/domain/sizing";
 import { suggest } from "@/domain/suggest";
 import { extractContact, extractRooms } from "@/ai/extract";
@@ -65,6 +66,8 @@ export async function aiContact(text: string) {
 const ConditionsInput = z.object({
   heatingUse: z.enum(["cooling", "supplementary", "main"]),
   access: z.enum(["ground", "crane", "rope"]),
+  outdoorPlace: z.enum(OUTDOOR_PLACES),
+  outdoorHeightM: z.number().min(0).max(200),
   pipeOver: z.boolean(),
   pipeExtraMetres: z.number().int().min(1).max(100),
   thickWall: z.boolean(),
@@ -131,6 +134,8 @@ const RoomPatch = z.object({
   kw: z.number().optional(),
   m2: z.number().min(0).max(10000).nullable().optional(),
   sunny: z.boolean().optional(),
+  pipeM: z.number().min(0).max(200).nullable().optional(),
+  heightM: z.number().min(-100).max(100).nullable().optional(),
   offered: z.array(z.string()).max(12).optional(),
   aiPending: z.boolean().optional(),
 });
@@ -310,6 +315,7 @@ const SettingsInput = z.object({
     pump: z.number().int().min(0), oldUnitRemoval: z.number().int().min(0), thickWall: z.number().int().min(0),
     newCircuit: z.number().int().min(0),
   }),
+  includedPipeM: z.number().min(0).max(50),
   brands: z.array(z.string()).min(1),
 });
 
@@ -319,7 +325,7 @@ export async function saveSettings(input: z.infer<typeof SettingsInput>) {
   const s = SettingsInput.parse(input);
   const settings: CompanySettings = {
     ...company.settings, installPrice: s.installPrice, distributorDiscountBp: s.distributorDiscountBp,
-    extras: s.extras, brands: s.brands,
+    extras: s.extras, brands: s.brands, includedPipeM: s.includedPipeM,
   };
   const db = await getDb();
   await db.update(companies).set({ name: s.name, taxId: s.taxId, contactName: s.contactName, phone: s.phone, settings, updatedAt: new Date() }).where(eq(companies.id, company.id));
