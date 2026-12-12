@@ -1,8 +1,9 @@
-import { boolean, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, customType, index, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { Conditions, ExtraPrices } from "@/domain/conditions";
 import type { CountryCode } from "@/domain/tax";
 import type { Currency } from "@/domain/money";
 import type { Duration, Slot } from "@/domain/schedule";
+import type { PhotoKind } from "@/domain/photos";
 
 /**
  * Schema notes
@@ -177,6 +178,51 @@ export const appointments = pgTable("appointments", {
   ...ts,
 });
 
+/**
+ * Photos that help with a quote: the wall, the outdoor spot, the fuse box,
+ * the old unit's label. Per project, optionally tied to one room. The image
+ * bytes live in object storage (DigitalOcean Spaces) under storage_key and
+ * thumb_key; only the photos marked in_quote go on the PDF and customer link.
+ */
+export const photos = pgTable(
+  "photos",
+  {
+    id: text("id").primaryKey(),
+    companyId: text("company_id").notNull().references(() => companies.id),
+    projectId: text("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    roomId: text("room_id").references(() => rooms.id, { onDelete: "set null" }),
+    kind: text("kind").$type<PhotoKind>().notNull().default("other"),
+    caption: text("caption").notNull().default(""),
+    storageKey: text("storage_key").notNull(),
+    thumbKey: text("thumb_key").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    bytes: integer("bytes").notNull(),
+    inQuote: boolean("in_quote").notNull().default(false),
+    sort: integer("sort").notNull().default(0),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    ...ts,
+  },
+  (t) => [index("photos_project").on(t.projectId)],
+);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer | Uint8Array }>({
+  dataType: () => "bytea",
+  fromDriver: (v) => (Buffer.isBuffer(v) ? v : Buffer.from(v)),
+});
+
+/**
+ * Fallback file store when no object storage is configured (local
+ * development, or a demo before the Spaces bucket exists). Same keys as the
+ * bucket, so switching to Spaces only changes where new files go.
+ */
+export const fileBlobs = pgTable("file_blobs", {
+  key: text("key").primaryKey(),
+  contentType: text("content_type").notNull(),
+  data: bytea("data").notNull(),
+  createdAt: ts.createdAt,
+});
+
 export type Company = typeof companies.$inferSelect;
 export type Technician = typeof technicians.$inferSelect;
 export type Appointment = typeof appointments.$inferSelect;
@@ -184,3 +230,4 @@ export type User = typeof users.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Room = typeof rooms.$inferSelect;
 export type Series = typeof series.$inferSelect;
+export type Photo = typeof photos.$inferSelect;

@@ -402,5 +402,44 @@
     "ios": "In Safari tap Share, then “Add to Home Screen”.",
     "android": "In Chrome open the ⋮ menu and choose “Install app” or “Add to Home screen”.",
     "desktop": "In Chrome or Edge click the install icon in the address bar."
+  },
+  "photos": {
+    "title": "Photos",
+    "subtitle": "Pictures that help with the quote: outdoor unit spot, wall, fuse box, old unit's label.",
+    "quoteSubtitle": "Marked photos go on the PDF and the customer link (up to {n}).",
+    "count": "{n, plural, one {# photo} other {# photos}}",
+    "take": "Take photo",
+    "pick": "From gallery",
+    "empty": "No photos yet. Take the outdoor unit spot, the wall and the fuse box.",
+    "uploading": "Uploading…",
+    "inQuote": "On quote",
+    "addToQuote": "Put on quote",
+    "removeFromQuote": "Remove from quote",
+    "edit": "Photo",
+    "kindLabel": "What does it show?",
+    "kind": {
+      "outdoor": "Outdoor unit spot",
+      "wall": "Wall and core hole",
+      "panel": "Fuse box",
+      "unit": "Old unit or label",
+      "room": "Room",
+      "other": "Other"
+    },
+    "room": "Room",
+    "noRoom": "Whole site",
+    "caption": "Caption",
+    "captionPlaceholder": "e.g. North facade, 2nd floor, bracket on the balcony",
+    "delete": "Delete photo",
+    "deleteConfirm": "Delete for sure?",
+    "privacy": "Location and other photo metadata are not kept.",
+    "pdfTitle": "Photos",
+    "customerTitle": "Photos from the site",
+    "error": {
+      "format": "This photo can't be read. Try JPEG or PNG.",
+      "too_large": "The photo is too large.",
+      "limit": "At most {n} photos per project.",
+      "storage": "Saving failed. Please try again.",
+      "generic": "Upload failed. Check the connection and try again."
+    }
   }
 }

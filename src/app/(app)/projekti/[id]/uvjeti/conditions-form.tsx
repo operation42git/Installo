@@ -42,8 +42,10 @@ return (
 );
 }
 
-export function ConditionsForm({ projectId, initial, note: initialNote, prices, currency, intlLocale }: {
+export function ConditionsForm({ projectId, initial, note: initialNote, prices, currency, intlLocale, photos }: {
   projectId: string;
+  /** The photos card, rendered by the page. */
+  photos?: React.ReactNode;
   initial: Conditions;
   note: string;
   prices: ExtraPrices;
@@ -153,6 +155,8 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices, 
         <Info className="mt-0.5 size-4 shrink-0 text-zinc-500" />
         <span><b className="font-medium">{t("permitTitle")}</b> {t("permitText")}</span>
       </div>
+
+      {photos}
 
       <Card className="flex flex-col gap-2 p-4">
         <Label htmlFor="note">{t("note")} <span className="text-xs font-normal text-muted-foreground">{tc("optional")}</span></Label>

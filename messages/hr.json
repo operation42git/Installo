@@ -402,5 +402,44 @@
     "ios": "U Safariju dodirni Dijeli, pa „Dodaj na početni zaslon”.",
     "android": "U Chromeu otvori izbornik ⋮ i odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”.",
     "desktop": "U Chromeu ili Edgeu klikni ikonu za instalaciju u adresnoj traci."
+  },
+  "photos": {
+    "title": "Fotografije",
+    "subtitle": "Slike koje pomažu pri ponudi: mjesto vanjske jedinice, zid, razvodni ormar, pločica stare jedinice.",
+    "quoteSubtitle": "Označene fotografije idu u PDF i na link za kupca (najviše {n}).",
+    "count": "{n, plural, one {# fotografija} few {# fotografije} other {# fotografija}}",
+    "take": "Slikaj",
+    "pick": "Iz galerije",
+    "empty": "Još nema fotografija. Slikajte mjesto vanjske jedinice, zid i razvodni ormar.",
+    "uploading": "Šaljem…",
+    "inQuote": "Na ponudi",
+    "addToQuote": "Stavi na ponudu",
+    "removeFromQuote": "Makni s ponude",
+    "edit": "Fotografija",
+    "kindLabel": "Što je na slici?",
+    "kind": {
+      "outdoor": "Mjesto vanjske jedinice",
+      "wall": "Zid i prodor",
+      "panel": "Razvodni ormar",
+      "unit": "Stara jedinica ili pločica",
+      "room": "Prostorija",
+      "other": "Ostalo"
+    },
+    "room": "Prostorija",
+    "noRoom": "Cijeli objekt",
+    "caption": "Opis",
+    "captionPlaceholder": "npr. Fasada sjever, 2. kat, nosač na balkonu",
+    "delete": "Obriši fotografiju",
+    "deleteConfirm": "Sigurno obrisati?",
+    "privacy": "Lokacija i ostali podaci iz fotografije se ne spremaju.",
+    "pdfTitle": "Fotografije",
+    "customerTitle": "Fotografije s terena",
+    "error": {
+      "format": "Ova se fotografija ne može pročitati. Pokušajte JPEG ili PNG.",
+      "too_large": "Fotografija je prevelika.",
+      "limit": "Najviše {n} fotografija po projektu.",
+      "storage": "Spremanje nije uspjelo. Pokušajte ponovno.",
+      "generic": "Slanje nije uspjelo. Provjerite vezu i pokušajte ponovno."
+    }
   }
 }

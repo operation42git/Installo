@@ -3,7 +3,10 @@ import { ChevronLeft, CircleCheck, Eye, Lock, Send, Snowflake } from "lucide-rea
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
+import { ProjectPhotos } from "@/components/flow/project-photos";
 import { StepBar } from "@/components/flow/step-bar";
+import { getDb } from "@/db/client";
+import { listPhotos, toView } from "@/server/photos";
 import { UnitPicture } from "@/components/unit-picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -20,6 +23,7 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
   const { id } = await params;
   const [t, ts, te, tcu, tn] = await Promise.all([getTranslations("quote"), getTranslations("steps"), getTranslations("extras"), getTranslations("customer"), getTranslations("nav")]);
   const { project, company, country, settings, catalog } = await loadProjectWithCatalog(id);
+  const photos = await listPhotos(await getDb(), company.id, id);
   const fmt = makeFmt(company.currency, country.locale);
   const q = summarise(project.rooms, project.conditions, settings, catalog.lookup);
   const seriesOf = (sid: string) => catalog.series.find((s) => s.id === sid);
@@ -102,6 +106,7 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
               customer={{ name: project.customerName, phone: project.customerPhone, email: project.customerEmail }}
               shareToken={project.shareToken}
             />
+            <ProjectPhotos variant="quote" projectId={id} photos={photos.map(toView)} rooms={project.rooms.map((r) => ({ id: r.id, name: r.name }))} />
             <Card className="flex flex-col gap-1 p-4">
               <div className="flex items-center"><span className="flex-1 font-semibold">{t("margin")}</span><Lock className="size-3.5 text-zinc-500" /></div>
               <span className="text-xs text-muted-foreground">{t("marginNote")}</span>
