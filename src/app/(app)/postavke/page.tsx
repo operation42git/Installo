@@ -2,7 +2,8 @@ import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/components/app/page-header";
 import { currentCompany, currentUser } from "@/server/company";
 import { UserMenu } from "@/components/app/user-menu";
-import { getCatalog } from "@/server/queries";
+import { getCatalog, listTechnicians } from "@/server/queries";
+import { CrewCard } from "./crew-card";
 import { SettingsForm } from "./settings-form";
 
 export async function generateMetadata() {
@@ -12,7 +13,7 @@ export async function generateMetadata() {
 export default async function SettingsPage() {
   const t = await getTranslations("settings");
   const [user, company] = await Promise.all([currentUser(), currentCompany()]);
-  const { series } = await getCatalog(company);
+  const [{ series }, techs] = await Promise.all([getCatalog(company), listTechnicians(company.id)]);
   const allBrands = [...new Set(series.map((s) => s.brand))];
   return (
     <Page>
@@ -26,6 +27,7 @@ export default async function SettingsPage() {
         }}
         currency={company.currency}
       />
+      <CrewCard techs={techs.map((x) => ({ id: x.id, name: x.name, isSelf: x.isSelf }))} />
       <div className="md:hidden"><UserMenu compact name={user.name} isDemo={user.isDemo} /></div>
     </Page>
   );

@@ -5,13 +5,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db/client";
-import { companies, projects, rooms, type CompanySettings } from "@/db/schema";
+import { appointments, companies, projects, rooms, technicians, type CompanySettings } from "@/db/schema";
+import { canBook, DURATIONS, SLOTS, addDays } from "@/domain/schedule";
 import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
 import { estimateKw, stepKw } from "@/domain/sizing";
 import { suggest } from "@/domain/suggest";
 import { extractContact, extractRooms } from "@/ai/extract";
 import { currentCompany } from "./company";
-import { getCatalog } from "./queries";
+import { getCatalog, listAppointments } from "./queries";
 
 /**
  * Every action re-reads the current company and scopes writes to it, so the
@@ -209,16 +210,57 @@ export async function customerChoose(token: string, picks: Record<string, string
 
 const ScheduleInput = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  slot: z.enum(["08:00", "12:00", "15:00"]),
-  duration: z.enum(["half", "full", "two"]),
+  slot: z.enum(SLOTS),
+  duration: z.enum(DURATIONS),
+  technicianId: z.string().nullable(),
+  via: z.string().max(20).nullable(),
 });
 
+/** Book (or move) a project's installation. Refuses a slot that is taken. */
 export async function scheduleInstall(projectId: string, input: z.infer<typeof ScheduleInput>) {
-  await ownProject(projectId);
+  const { company, db } = await ownProject(projectId);
   const s = ScheduleInput.parse(input);
-  await touch(projectId, { installDate: s.date, installSlot: s.slot, installDuration: s.duration, status: "scheduled" });
+  if (s.technicianId) {
+    const [t] = await db.select().from(technicians).where(and(eq(technicians.id, s.technicianId), eq(technicians.companyId, company.id)));
+    if (!t) throw new Error("Unknown technician");
+  }
+  const existing = await db.select().from(appointments).where(and(eq(appointments.companyId, company.id), eq(appointments.projectId, projectId)));
+  const all = await listAppointments(company.id, addDays(s.date, -3), addDays(s.date, 3));
+  if (!canBook(all, s.date, s.slot, s.duration, s.technicianId, existing[0]?.id)) return { ok: false as const, error: "busy" as const };
+  const values = { date: s.date, slot: s.slot, duration: s.duration, technicianId: s.technicianId, notifiedVia: s.via, updatedAt: new Date() };
+  if (existing[0]) await db.update(appointments).set(values).where(eq(appointments.id, existing[0].id));
+  else await db.insert(appointments).values({ id: nanoid(10), companyId: company.id, projectId, kind: "install", ...values });
+  await touch(projectId, { status: "scheduled" });
   revalidatePath("/projekti");
-  redirect("/projekti");
+  revalidatePath("/raspored");
+  return { ok: true as const };
+}
+
+/** Remove a project's booking; the project goes back to "customer chose". */
+export async function cancelInstall(projectId: string) {
+  const { company, db } = await ownProject(projectId);
+  await db.delete(appointments).where(and(eq(appointments.companyId, company.id), eq(appointments.projectId, projectId)));
+  await touch(projectId, { status: "chosen" });
+  revalidatePath("/projekti");
+  revalidatePath("/raspored");
+}
+
+/* ---------- crew ---------- */
+
+export async function addTechnician(name: string) {
+  const company = await currentCompany();
+  const n = z.string().trim().min(1).max(60).parse(name);
+  const db = await getDb();
+  const [{ m }] = await db.select({ m: max(technicians.sort) }).from(technicians).where(eq(technicians.companyId, company.id));
+  await db.insert(technicians).values({ id: nanoid(10), companyId: company.id, name: n, sort: (m ?? -1) + 1 });
+  revalidatePath("/postavke");
+}
+
+export async function removeTechnician(id: string) {
+  const company = await currentCompany();
+  const db = await getDb();
+  await db.update(technicians).set({ active: false }).where(and(eq(technicians.id, id), eq(technicians.companyId, company.id)));
+  revalidatePath("/postavke");
 }
 
 /* ---------- settings ---------- */

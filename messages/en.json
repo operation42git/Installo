@@ -7,7 +7,8 @@
     "projects": "Projects",
     "settings": "Settings",
     "newQuote": "New quote",
-    "language": "Language"
+    "language": "Language",
+    "schedule": "Schedule"
   },
   "status": {
     "draft": "Draft",
@@ -18,7 +19,7 @@
   "steps": {
     "kontakt": "Contact",
     "uvjeti": "Install conditions",
-    "radovi": "Rooms & units",
+    "radovi": "Rooms",
     "ponuda": "Quote",
     "stepOf": "Step {n} of 4",
     "next": "Next: {step}",
@@ -125,7 +126,7 @@
     "notePh": "e.g. outdoor unit on the balcony, 3rd floor"
   },
   "rooms": {
-    "title": "Rooms & units",
+    "title": "Rooms",
     "subtitle": "Capacity in kW per room. Installo suggests indoor units, you choose which go on the quote.",
     "aiBanner": "AI built {n, plural, one {# room} other {# rooms}} from your note.",
     "aiCheck": "Check the capacities or change them with − and +.",
@@ -167,7 +168,8 @@
       "premium": "Premium",
       "heating": "For heating"
     },
-    "noRooms": "No rooms yet. Dictate them or add them by hand."
+    "noRooms": "No rooms yet. Dictate them or add them by hand.",
+    "addRoomTop": "Add room"
   },
   "quote": {
     "title": "Quote",
@@ -201,7 +203,7 @@
     "discountInstall": "Discount and installation",
     "equipment": "Equipment",
     "install": "Standard installation",
-    "pdfLater": "PDF comes in the next step"
+    "pdfDownload": "Download PDF"
   },
   "customer": {
     "validUntil": "Quote {n} · valid until {date}",
@@ -234,7 +236,39 @@
     },
     "estimate": "Estimated from the number of units",
     "save": "Schedule",
-    "scheduledFor": "Installation {date} at {time}"
+    "scheduledFor": "Installation {date} at {time}",
+    "aiHint": "Dictate: \"Friday morning, Luka\". Or pick below.",
+    "aiPh": "Friday morning, Luka",
+    "aiPicked": "AI picked a date from your note.",
+    "aiCheck": "Check the day and time.",
+    "busy": "Taken",
+    "full": "taken",
+    "who": "Who installs",
+    "whoHint": "crew is optional",
+    "anyone": "Anyone",
+    "estimateFor": "estimate for {n, plural, one {# unit} other {# units}}",
+    "notify": "Tell the customer",
+    "message": "Message",
+    "messageHint": "you can edit it",
+    "messageText": "Hello {name}, your air-conditioning installation is booked for {date} at {time} ({duration}). {tech} is coming ({company}). If the date does not suit you, call {phone}.",
+    "sendVia": "Schedule and send: {via}",
+    "noMessage": "Schedule without a message",
+    "busyError": "That slot was just taken. Pick another one.",
+    "change": "Change date",
+    "cancel": "Cancel booking",
+    "cancelConfirm": "Cancel this installation? The project goes back to \"Customer chose\".",
+    "calendarLink": "Schedule",
+    "current": "Now: {date} at {time}",
+    "via": {
+      "whatsapp": "WhatsApp",
+      "sms": "SMS",
+      "email": "Email"
+    },
+    "slotLabels": {
+      "08:00": "Morning",
+      "12:00": "Noon",
+      "15:00": "Afternoon"
+    }
   },
   "settings": {
     "title": "Settings",
@@ -258,7 +292,12 @@
       "newCircuit": "New power circuit"
     },
     "brands": "Brands to offer",
-    "brandsHint": "Installo suggests only models from these brands."
+    "brandsHint": "Installo suggests only models from these brands.",
+    "crew": "Crew",
+    "crewHint": "Who does installations. A solo installer only needs themselves.",
+    "addTech": "Add",
+    "techPh": "Crew member name",
+    "me": "me"
   },
   "extras": {
     "crane": "Crane for the outdoor unit",
@@ -296,5 +335,46 @@
     "resetDemo": "Reset demo data",
     "resetConfirm": "Put all demo projects back to the start? Your changes in the demo account are deleted.",
     "demoBadge": "Demo"
+  },
+  "calendar": {
+    "title": "Installation schedule",
+    "subtitle": "Jobs by day and crew. Tap an installation to change it.",
+    "thisWeek": "This week",
+    "week": "Week",
+    "prev": "Previous week",
+    "next": "Next week",
+    "today": "Today",
+    "todayTag": "today",
+    "free": "Free",
+    "waiting": "Waiting for a date",
+    "waitingText": "customer chose · {n, plural, one {# unit} other {# units}}",
+    "book": "Schedule",
+    "allTechs": "All",
+    "fullDay": "full day",
+    "dayOf": "day {i}/2",
+    "service": "Service",
+    "other": "Other",
+    "install": "Installation",
+    "nobody": "no crew",
+    "noWaiting": "No projects waiting for a date."
+  },
+  "pdf": {
+    "pdf": "PDF",
+    "pdfTitle": "Quote",
+    "date": "Date",
+    "validUntil": "Valid until",
+    "customer": "Customer",
+    "site": "Site address",
+    "options": "Offered units (customer picks one per room)",
+    "chosen": "Chosen",
+    "model": "Model",
+    "class": "Class",
+    "price": "Price incl. installation",
+    "totalRange": "Total, depending on choice",
+    "total": "Total incl. VAT",
+    "page": "Page",
+    "of": "of",
+    "draftWatermark": "DRAFT",
+    "contact": "Contact"
   }
 }

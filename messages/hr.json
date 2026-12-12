@@ -7,7 +7,8 @@
     "projects": "Projekti",
     "settings": "Postavke",
     "newQuote": "Nova ponuda",
-    "language": "Jezik"
+    "language": "Jezik",
+    "schedule": "Raspored"
   },
   "status": {
     "draft": "U izradi",
@@ -18,7 +19,7 @@
   "steps": {
     "kontakt": "Kontakt",
     "uvjeti": "Uvjeti montaže",
-    "radovi": "Radovi",
+    "radovi": "Prostorije",
     "ponuda": "Ponuda",
     "stepOf": "Korak {n} od 4",
     "next": "Dalje: {step}",
@@ -52,9 +53,9 @@
   },
   "projects": {
     "title": "Projekti",
-    "subtitle": "Kontakt, uvjeti, radovi i ponuda. Četiri koraka do ponude.",
+    "subtitle": "Kontakt, uvjeti, prostorije i ponuda. Četiri koraka do ponude.",
     "empty": "Još nema projekata. Napravi prvu ponudu.",
-    "newHint": "Kontakt, uvjeti, radovi, ponuda",
+    "newHint": "Kontakt, uvjeti, prostorije, ponuda",
     "continue": "nastavi: {step}",
     "rooms": "{n, plural, one {# prostorija} few {# prostorije} other {# prostorija}}",
     "noName": "Novi kupac",
@@ -95,7 +96,7 @@
       "supplementary": "Dogrijavanje",
       "main": "Glavno grijanje"
     },
-    "mainHint": "U Radovima predlažemo modele jače u grijanju i jednu klasu više.",
+    "mainHint": "U Prostorijama predlažemo modele jače u grijanju i jednu klasu više.",
     "accessQ": "Vanjska jedinica dostupna s tla, balkona ili ljestava?",
     "access": {
       "ground": "Da",
@@ -115,7 +116,7 @@
     "oldCount": "Koliko komada",
     "multiQ": "Jedna vanjska jedinica za više prostorija?",
     "multiYes": "Da, multi split",
-    "multiHint": "Radove i dalje biraš po prostoriji; kombinaciju s vanjskom jedinicom potvrđuješ prije montaže.",
+    "multiHint": "Jedinice i dalje biraš po prostoriji; kombinaciju s vanjskom jedinicom potvrđuješ prije montaže.",
     "yes": "Da",
     "no": "Ne",
     "inQuote": "+{amount} u ponudi",
@@ -125,7 +126,7 @@
     "notePh": "npr. vanjska jedinica na balkonu, 3. kat"
   },
   "rooms": {
-    "title": "Radovi",
+    "title": "Prostorije",
     "subtitle": "Za svaku prostoriju snaga u kW. Installo predloži unutarnje jedinice, ti odabereš koje idu u ponudu.",
     "aiBanner": "AI je složio {n, plural, one {# prostoriju} few {# prostorije} other {# prostorija}} iz bilješke.",
     "aiCheck": "Provjeri snage ili ih promijeni s − i +.",
@@ -167,7 +168,8 @@
       "premium": "Premium",
       "heating": "Za grijanje"
     },
-    "noRooms": "Još nema prostorija. Izdiktiraj ih ili dodaj ručno."
+    "noRooms": "Još nema prostorija. Izdiktiraj ih ili dodaj ručno.",
+    "addRoomTop": "Dodaj prostoriju"
   },
   "quote": {
     "title": "Ponuda",
@@ -175,7 +177,7 @@
     "number": "Ponuda {n}",
     "draftNumber": "Nacrt ponude",
     "forCustomer": "{company} za {customer}",
-    "empty": "Nema modela u ponudi. Vrati se na Radove.",
+    "empty": "Nema modela u ponudi. Vrati se na Prostorije.",
     "extras": "Dodatni radovi",
     "multiNote": "Multi split: kombinacija vanjske jedinice potvrđuje se prije montaže.",
     "range": "Ukupno, ovisno o odabiru",
@@ -201,7 +203,7 @@
     "discountInstall": "Rabat i montaža",
     "equipment": "Oprema",
     "install": "Standardna montaža",
-    "pdfLater": "PDF dolazi u sljedećem koraku"
+    "pdfDownload": "Preuzmi PDF"
   },
   "customer": {
     "validUntil": "Ponuda {n} · vrijedi do {date}",
@@ -234,7 +236,39 @@
     },
     "estimate": "Procjena prema broju jedinica",
     "save": "Zakaži",
-    "scheduledFor": "Montaža {date} u {time}"
+    "scheduledFor": "Montaža {date} u {time}",
+    "aiHint": "Izdiktiraj: „petak ujutro, Luka”. Ili odaberi ispod.",
+    "aiPh": "petak ujutro, Luka",
+    "aiPicked": "AI je odabrao termin iz bilješke.",
+    "aiCheck": "Provjeri dan i vrijeme.",
+    "busy": "Zauzeto",
+    "full": "zauzeto",
+    "who": "Tko montira",
+    "whoHint": "ekipa je opcionalna",
+    "anyone": "Bilo tko",
+    "estimateFor": "procjena za {n, plural, one {# jedinicu} few {# jedinice} other {# jedinica}}",
+    "notify": "Obavijesti kupca",
+    "message": "Poruka",
+    "messageHint": "možeš je urediti",
+    "messageText": "Poštovani/a {name}, montaža klima uređaja zakazana je za {date} u {time} ({duration}). Dolazi {tech} ({company}). Ako termin ne odgovara, javite se na {phone}.",
+    "sendVia": "Zakaži i pošalji: {via}",
+    "noMessage": "Zakaži bez poruke",
+    "busyError": "Termin je u međuvremenu zauzet. Odaberi drugi.",
+    "change": "Promijeni termin",
+    "cancel": "Otkaži termin",
+    "cancelConfirm": "Otkazati termin montaže? Projekt se vraća na „Kupac odabrao”.",
+    "calendarLink": "Raspored",
+    "current": "Sada: {date} u {time}",
+    "via": {
+      "whatsapp": "WhatsApp",
+      "sms": "SMS",
+      "email": "E-pošta"
+    },
+    "slotLabels": {
+      "08:00": "Ujutro",
+      "12:00": "Podne",
+      "15:00": "Popodne"
+    }
   },
   "settings": {
     "title": "Postavke",
@@ -258,7 +292,12 @@
       "newCircuit": "Novi strujni krug"
     },
     "brands": "Marke u ponudi",
-    "brandsHint": "Installo predlaže samo modele ovih marki."
+    "brandsHint": "Installo predlaže samo modele ovih marki.",
+    "crew": "Ekipa",
+    "crewHint": "Tko radi montaže. Za samostalnog instalatera dovoljno si ti.",
+    "addTech": "Dodaj",
+    "techPh": "Ime člana ekipe",
+    "me": "ja"
   },
   "extras": {
     "crane": "Dizalica za vanjsku jedinicu",
@@ -296,5 +335,46 @@
     "resetDemo": "Vrati demo podatke",
     "resetConfirm": "Vratiti sve demo projekte na početno stanje? Tvoje izmjene u demo računu se brišu.",
     "demoBadge": "Demo"
+  },
+  "calendar": {
+    "title": "Raspored montaža",
+    "subtitle": "Termini po danima i ekipi. Dodirni montažu za promjenu.",
+    "thisWeek": "Ovaj tjedan",
+    "week": "Tjedan",
+    "prev": "Prethodni tjedan",
+    "next": "Sljedeći tjedan",
+    "today": "Danas",
+    "todayTag": "danas",
+    "free": "Slobodno",
+    "waiting": "Čeka termin",
+    "waitingText": "kupac odabrao · {n, plural, one {# jedinica} few {# jedinice} other {# jedinica}}",
+    "book": "Zakaži",
+    "allTechs": "Svi",
+    "fullDay": "cijeli dan",
+    "dayOf": "{i}/2 dana",
+    "service": "Servis",
+    "other": "Ostalo",
+    "install": "Montaža",
+    "nobody": "bez ekipe",
+    "noWaiting": "Nema projekata koji čekaju termin."
+  },
+  "pdf": {
+    "pdf": "PDF",
+    "pdfTitle": "Ponuda",
+    "date": "Datum",
+    "validUntil": "Vrijedi do",
+    "customer": "Kupac",
+    "site": "Adresa objekta",
+    "options": "Ponuđeni uređaji (kupac bira jedan po prostoriji)",
+    "chosen": "Odabrano",
+    "model": "Model",
+    "class": "Razred",
+    "price": "Cijena s montažom",
+    "totalRange": "Ukupno, ovisno o odabiru",
+    "total": "Ukupno s PDV-om",
+    "page": "Stranica",
+    "of": "od",
+    "draftWatermark": "NACRT",
+    "contact": "Kontakt"
   }
 }

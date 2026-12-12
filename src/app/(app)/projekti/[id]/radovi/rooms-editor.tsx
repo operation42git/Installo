@@ -138,6 +138,11 @@ export function RoomsEditor({ projectId, rooms, series, heatingUse, installPrice
         </div>
       )}
 
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-sm font-medium text-zinc-700">{t("title")} · {list.length}</span>
+        <Button size="sm" variant="outline" onClick={() => setAddOpen(true)}><Plus />{t("addRoomTop")}</Button>
+      </div>
+
       {list.length === 0 && <Card className="p-6 text-center text-sm text-muted-foreground">{t("noRooms")}</Card>}
 
       {list.map((r) => {

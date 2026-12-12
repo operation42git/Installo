@@ -1,8 +1,8 @@
 # Installo
 
 All-in-one app for HVAC installers. This is the MVP, built from the **simple
-prototype** (v0.4): Kontakt → Uvjeti montaže → Radovi → Ponuda → customer picks
-a unit per room via a link → Zakaži montažu.
+prototype** (v0.4): Kontakt → Uvjeti montaže → Prostorije → Ponuda (with PDF) → customer
+picks a unit per room via a link → Zakaži montažu → Raspored (week calendar).
 
 ## Run it
 
@@ -13,7 +13,7 @@ npm run dev        # http://localhost:3000
 
 Open it and press **Demo prijava**: you are signed in as Marko Horvat of the
 demo company with six sample projects in every stage (draft, sent, customer
-chose, scheduled). "Vrati demo podatke" in the user menu (sidebar, or
+chose, scheduled), a crew of three and a week of appointments. "Vrati demo podatke" in the user menu (sidebar, or
 Postavke on a phone) puts the demo back to the start.
 
 No setup needed: with no `DATABASE_URL` the app uses an embedded Postgres
@@ -65,8 +65,19 @@ messages/        UI text, Croatian first
 - Money is integer cents with a currency; VAT and currency come from the
   company's country (`src/domain/tax.ts`). Croatian quotes show gross prices.
 
+## Calendar and PDF
+
+- **Raspored** (`/raspored`): week grid on tablet and laptop, day agenda on a
+  phone, filter by crew member, and a "Čeka termin" list of accepted quotes.
+- **Zakaži montažu**: dictate ("petak popodne, Luka") or pick day, start and
+  duration; busy slots are blocked per crew member; optional message to the
+  customer by WhatsApp, SMS or email. Bookings can be moved or cancelled.
+  Crew is managed in Postavke (tables `technicians`, `appointments`).
+- **Quote PDF**: `/projekti/[id]/ponuda/pdf` for the installer and
+  `/p/[token]/pdf` for the customer, rendered with pdfkit (`src/server/quote-pdf.ts`).
+
 ## Not in this slice yet
 
 Real login (Supabase Auth; the demo login and signed session are in place), real catalog data and photos,
-quote PDF, offline drafts and photo queue, week calendar and crews,
+offline drafts and photo queue, editing service visits in the calendar,
 installation passport (QR), heat pumps. Catalog prices are SAMPLE values.

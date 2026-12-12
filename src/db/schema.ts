@@ -2,6 +2,7 @@ import { boolean, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } 
 import type { Conditions, ExtraPrices } from "@/domain/conditions";
 import type { CountryCode } from "@/domain/tax";
 import type { Currency } from "@/domain/money";
+import type { Duration, Slot } from "@/domain/schedule";
 
 /**
  * Schema notes
@@ -124,9 +125,6 @@ export const projects = pgTable("projects", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
   sentVia: text("sent_via"),
   chosenAt: timestamp("chosen_at", { withTimezone: true }),
-  installDate: text("install_date"), // ISO date
-  installSlot: text("install_slot"), // "08:00" | "12:00" | "15:00"
-  installDuration: text("install_duration"), // half | full | two
   ...ts,
 });
 
@@ -144,7 +142,43 @@ export const rooms = pgTable("rooms", {
   ...ts,
 });
 
+/**
+ * People who do installations. Optional: a solo installer has just
+ * themselves (isSelf). Not the same as users: a crew member may never sign in.
+ */
+export const technicians = pgTable("technicians", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull().references(() => companies.id),
+  name: text("name").notNull(),
+  isSelf: boolean("is_self").notNull().default(false),
+  sort: integer("sort").notNull().default(0),
+  active: boolean("active").notNull().default(true),
+  ...ts,
+});
+
+/**
+ * A booked job in the calendar. Installations link to their project; other
+ * jobs (service, inspection) carry their own title and address.
+ */
+export const appointments = pgTable("appointments", {
+  id: text("id").primaryKey(),
+  companyId: text("company_id").notNull().references(() => companies.id),
+  projectId: text("project_id").references(() => projects.id, { onDelete: "cascade" }),
+  kind: text("kind").$type<"install" | "service" | "other">().notNull().default("install"),
+  title: text("title").notNull().default(""),
+  address: text("address").notNull().default(""),
+  date: text("date").notNull(), // ISO date in the company's time zone
+  slot: text("slot").$type<Slot>().notNull(),
+  duration: text("duration").$type<Duration>().notNull(),
+  technicianId: text("technician_id").references(() => technicians.id, { onDelete: "set null" }),
+  note: text("note").notNull().default(""),
+  notifiedVia: text("notified_via"),
+  ...ts,
+});
+
 export type Company = typeof companies.$inferSelect;
+export type Technician = typeof technicians.$inferSelect;
+export type Appointment = typeof appointments.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type Room = typeof rooms.$inferSelect;

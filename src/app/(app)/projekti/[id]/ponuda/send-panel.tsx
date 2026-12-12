@@ -52,7 +52,7 @@ export function SendPanel({ projectId, status, disabled, customer, shareToken }:
         ) : (
           <Button variant="outline" disabled><Eye />{t("preview")}</Button>
         )}
-        <Button variant="outline" disabled title={t("pdfLater")}><FileDown />PDF</Button>
+        <Button asChild variant="outline"><a href={`/projekti/${projectId}/ponuda/pdf`} target="_blank" rel="noreferrer"><FileDown />{t("pdfDownload")}</a></Button>
       </div>
       {note && <span className="text-xs text-success">{note}</span>}
 

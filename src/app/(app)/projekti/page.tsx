@@ -62,9 +62,9 @@ export default async function ProjectsPage() {
                 <div className="flex flex-wrap items-center gap-2 md:w-72">
                   <StatusBadge status={p.status} />
                   {p.status === "draft" && <span className="text-xs text-muted-foreground">{t("continue", { step: ts(p.lastStep as "kontakt") })}</span>}
-                  {p.installDate && (
+                  {p.appointment && (
                     <span className="text-xs text-muted-foreground">
-                      {format.dateTime(new Date(`${p.installDate}T12:00:00`), { weekday: "short", day: "numeric", month: "numeric" })} {p.installSlot}
+                      {format.dateTime(new Date(`${p.appointment.date}T12:00:00`), { weekday: "short", day: "numeric", month: "numeric" })} {p.appointment.slot}
                     </span>
                   )}
                 </div>

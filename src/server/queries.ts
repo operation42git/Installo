@@ -1,15 +1,22 @@
 import "server-only";
-import { and, asc, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
-import { prices, projects, rooms, series, units, type Company } from "@/db/schema";
+import { appointments, prices, projects, rooms, series, technicians, units, type Company } from "@/db/schema";
+import { addDays } from "@/domain/schedule";
 import { COUNTRIES } from "@/domain/tax";
 import type { QuoteSettings } from "@/domain/quote";
 
 export async function listProjects(companyId: string) {
   const db = await getDb();
   const ps = await db.select().from(projects).where(eq(projects.companyId, companyId)).orderBy(desc(projects.updatedAt));
-  const rs = ps.length ? await db.select().from(rooms).where(inArray(rooms.projectId, ps.map((p) => p.id))) : [];
-  return ps.map((p) => ({ ...p, rooms: rs.filter((r) => r.projectId === p.id).sort((a, b) => a.sort - b.sort) }));
+  const ids = ps.map((p) => p.id);
+  const rs = ps.length ? await db.select().from(rooms).where(inArray(rooms.projectId, ids)) : [];
+  const ap = ps.length ? await db.select().from(appointments).where(inArray(appointments.projectId, ids)) : [];
+  return ps.map((p) => ({
+    ...p,
+    rooms: rs.filter((r) => r.projectId === p.id).sort((a, b) => a.sort - b.sort),
+    appointment: ap.find((a) => a.projectId === p.id && a.kind === "install") ?? null,
+  }));
 }
 
 export async function getProject(companyId: string, id: string) {
@@ -65,3 +72,34 @@ export function quoteSettings(c: Company): QuoteSettings {
 }
 
 export const countryOf = (c: Company) => COUNTRIES[c.country];
+
+/* ---------- scheduling ---------- */
+
+export async function listTechnicians(companyId: string) {
+  const db = await getDb();
+  return db.select().from(technicians).where(and(eq(technicians.companyId, companyId), eq(technicians.active, true))).orderBy(asc(technicians.sort), asc(technicians.createdAt));
+}
+
+/** Appointments overlapping [from, to] (ISO dates), with their project's customer. */
+export async function listAppointments(companyId: string, from?: string, to?: string) {
+  const db = await getDb();
+  const conds = [eq(appointments.companyId, companyId)];
+  // a two-day job can start the working day before `from` (up to 2 days with a Sunday)
+  if (from) conds.push(gte(appointments.date, addDays(from, -2)));
+  if (to) conds.push(lte(appointments.date, to));
+  const rows = await db
+    .select({ a: appointments, p: { id: projects.id, customerName: projects.customerName, siteAddress: projects.siteAddress, customerPhone: projects.customerPhone } })
+    .from(appointments)
+    .leftJoin(projects, eq(projects.id, appointments.projectId))
+    .where(and(...conds))
+    .orderBy(asc(appointments.date), asc(appointments.slot));
+  return rows.map(({ a, p }) => ({ ...a, title: a.title || p?.customerName || "", address: a.address || p?.siteAddress || "", phone: p?.customerPhone ?? "" }));
+}
+
+export type AppointmentView = Awaited<ReturnType<typeof listAppointments>>[number];
+
+export async function appointmentForProject(companyId: string, projectId: string) {
+  const db = await getDb();
+  const [a] = await db.select().from(appointments).where(and(eq(appointments.companyId, companyId), eq(appointments.projectId, projectId)));
+  return a ?? null;
+}

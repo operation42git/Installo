@@ -1,10 +1,13 @@
 import { count, eq, inArray } from "drizzle-orm";
 import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
+import { addDays, nextWorkDay, todayIn, type Duration, type Slot } from "@/domain/schedule";
+import { COUNTRIES } from "@/domain/tax";
 import * as s from "./schema";
 import type { DB } from "./client";
 
 export const DEMO_COMPANY_ID = "demo-company";
 export const DEMO_USER_ID = "demo-user";
+const T = { marko: "demo-tech-marko", ivo: "demo-tech-ivo", luka: "demo-tech-luka" };
 
 /**
  * SAMPLE catalog taken from the simple prototype (v0.4). Prices are gross
@@ -55,6 +58,10 @@ export async function seed(db: DB) {
     });
     await seedDemoProjects(db);
   }
+  else {
+    const crew = await db.select({ id: s.technicians.id }).from(s.technicians).where(eq(s.technicians.companyId, DEMO_COMPANY_ID));
+    if (!crew.length) await seedDemoSchedule(db); // databases created before the calendar existed
+  }
   const [user] = await db.select().from(s.users).where(eq(s.users.id, DEMO_USER_ID));
   if (!user) {
     await db.insert(s.users).values({
@@ -87,11 +94,6 @@ async function seedCatalog(db: DB) {
 
 const day = 86_400_000;
 const ago = (days: number, hours = 0) => new Date(Date.now() - days * day - hours * 3_600_000);
-const isoIn = (days: number) => {
-  const d = new Date(Date.now() + days * day);
-  if (d.getDay() === 0) d.setDate(d.getDate() + 1); // no Sundays
-  return d.toISOString().slice(0, 10);
-};
 const P = ["daikin-perfera", "gree-pular", "mitsubishi-ln"];
 const H = ["daikin-perfera", "mitsubishi-ay", "mitsubishi-ln"];
 
@@ -99,7 +101,7 @@ type DemoRoom = { name: string; kw: number; m2?: number; sunny?: boolean; offere
 type DemoProject = {
   id: string; name: string; phone: string; email?: string; address: string; status: s.ProjectStatus; lastStep: string;
   updated: Date; conditions?: Partial<Conditions>; rooms: DemoRoom[]; note?: string;
-  sentDaysAgo?: number; install?: { inDays: number; slot: "08:00" | "12:00" | "15:00"; duration: "half" | "full" | "two" };
+  sentDaysAgo?: number;
 };
 
 const DEMO: DemoProject[] = [
@@ -120,7 +122,7 @@ const DEMO: DemoProject[] = [
   },
   {
     id: "demo-peric", name: "Tomislav Perić", phone: "091 556 7788", email: "tperic@primjer.hr", address: "Perkovčeva 12, 10430 Samobor",
-    status: "scheduled", lastStep: "ponuda", updated: ago(1), sentDaysAgo: 6, install: { inDays: 3, slot: "08:00", duration: "half" },
+    status: "scheduled", lastStep: "ponuda", updated: ago(1), sentDaysAgo: 6,
     conditions: { pipeOver: true, pipeExtraMetres: 4 },
     rooms: [
       { name: "Dnevni boravak", kw: 5.0, m2: 40, sunny: true, offered: P, chosen: "mitsubishi-ln" },
@@ -166,8 +168,6 @@ async function seedDemoProjects(db: DB) {
       shareToken: sent ? `demo-${d.id.slice(5)}` : null,
       sentAt: sent ? ago(d.sentDaysAgo!) : null, sentVia: sent ? "whatsapp" : null,
       chosenAt: d.rooms.some((r) => r.chosen) ? ago(0, 4) : null,
-      installDate: d.install ? isoIn(d.install.inDays) : null, installSlot: d.install?.slot ?? null,
-      installDuration: d.install?.duration ?? null,
       createdAt: ago((d.sentDaysAgo ?? 0) + 1), updatedAt: d.updated,
     });
     let sort = 0;
@@ -179,11 +179,45 @@ async function seedDemoProjects(db: DB) {
     }
   }
   await db.update(s.companies).set({ quoteSeq: seq }).where(eq(s.companies.id, DEMO_COMPANY_ID));
+  await seedDemoSchedule(db);
 }
 
-/** Puts the demo company back to the seeded state (projects and settings). */
+/** Crew and a believable two weeks of jobs around today. */
+async function seedDemoSchedule(db: DB) {
+  const have = await db.select().from(s.technicians).where(eq(s.technicians.companyId, DEMO_COMPANY_ID));
+  if (!have.length) {
+    await db.insert(s.technicians).values([
+      { id: T.marko, companyId: DEMO_COMPANY_ID, name: "Marko", isSelf: true, sort: 0 },
+      { id: T.ivo, companyId: DEMO_COMPANY_ID, name: "Ivo", sort: 1 },
+      { id: T.luka, companyId: DEMO_COMPANY_ID, name: "Luka", sort: 2 },
+    ]);
+  }
+  const today = todayIn(COUNTRIES.HR.timeZone);
+  const wd = (n: number) => { let d = today; for (let i = 0; i < n; i++) d = nextWorkDay(d); return d; };
+  const prev = (n: number) => { let d = today; let k = 0; while (k < n) { d = addDays(d, -1); if (new Date(`${d}T12:00:00Z`).getUTCDay() !== 0) k++; } return d; };
+  type A = { id: string; projectId?: string; kind?: "install" | "service" | "other"; title?: string; address?: string; date: string; slot: Slot; duration: Duration; tech: string; note?: string };
+  const list: A[] = [
+    { id: "demo-a-peric", projectId: "demo-peric", date: wd(3), slot: "08:00", duration: "half", tech: T.marko },
+    { id: "demo-a1", kind: "install", title: "Josip Matić", address: "Sesvete, Ulica 12", date: wd(1), slot: "08:00", duration: "half", tech: T.ivo, note: "1 jedinica" },
+    { id: "demo-a2", kind: "service", title: "Servis: obitelj Horvat", address: "Dubrava, Zagreb", date: wd(2), slot: "12:00", duration: "half", tech: T.ivo, note: "čišćenje, 2 jedinice" },
+    { id: "demo-a3", kind: "install", title: "Dental Studio Babić", address: "Ilica 120, Zagreb", date: wd(4), slot: "08:00", duration: "full", tech: T.luka, note: "4 jedinice, poslovni prostor" },
+    { id: "demo-a4", kind: "install", title: "Obiteljska kuća Novak", address: "Zaprešić", date: wd(6), slot: "08:00", duration: "two", tech: T.marko, note: "multi split, 3 unutarnje" },
+    { id: "demo-a5", kind: "service", title: "Servis: Kafić Korzo", address: "Rijeka", date: wd(7), slot: "15:00", duration: "half", tech: T.luka, note: "ne hladi, provjera plina" },
+    { id: "demo-a6", kind: "install", title: "Stan Kolar", address: "Trešnjevka, Zagreb", date: prev(2), slot: "08:00", duration: "half", tech: T.marko, note: "1 jedinica" },
+  ];
+  for (const a of list) {
+    await db.insert(s.appointments).values({
+      id: a.id, companyId: DEMO_COMPANY_ID, projectId: a.projectId ?? null, kind: a.kind ?? "install", title: a.title ?? "",
+      address: a.address ?? "", date: a.date, slot: a.slot, duration: a.duration, technicianId: a.tech, note: a.note ?? "",
+    });
+  }
+}
+
+/** Puts the demo company back to the seeded state (projects, crew, calendar and settings). */
 export async function resetDemo(db: DB) {
   const ps = await db.select({ id: s.projects.id }).from(s.projects).where(eq(s.projects.companyId, DEMO_COMPANY_ID));
+  await db.delete(s.appointments).where(eq(s.appointments.companyId, DEMO_COMPANY_ID));
+  await db.delete(s.technicians).where(eq(s.technicians.companyId, DEMO_COMPANY_ID));
   if (ps.length) {
     await db.delete(s.rooms).where(inArray(s.rooms.projectId, ps.map((p) => p.id)));
     await db.delete(s.projects).where(eq(s.projects.companyId, DEMO_COMPANY_ID));

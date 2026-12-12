@@ -1,4 +1,5 @@
-import { CircleCheck } from "lucide-react";
+import { CircleCheck, FileDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { UnitPicture } from "@/components/unit-picture";
@@ -8,7 +9,7 @@ import { CustomerHeader } from "../customer-header";
 
 export default async function ThanksPage({ params }: PageProps<"/p/[token]/hvala">) {
   const { token } = await params;
-  const [t, te] = await Promise.all([getTranslations("customer"), getTranslations("extras")]);
+  const [t, te, tq] = await Promise.all([getTranslations("customer"), getTranslations("extras"), getTranslations("quote")]);
   await getLocale();
   const { project, company, country, catalog, q } = await loadPublicQuote(token);
   const fmt = makeFmt(company.currency, country.locale);
@@ -39,6 +40,7 @@ export default async function ThanksPage({ params }: PageProps<"/p/[token]/hvala
           ))}
           <div className="flex justify-between p-3 font-semibold"><span>{t("totalVat")}</span><span className="tabular">{q.chosenTotal !== null ? fmt(q.chosenTotal) : "—"}</span></div>
         </Card>
+        <Button asChild variant="outline" size="lg"><a href={`/p/${token}/pdf`} target="_blank" rel="noreferrer"><FileDown />{tq("pdfDownload")}</a></Button>
       </main>
     </div>
   );

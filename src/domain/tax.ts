@@ -12,15 +12,16 @@ export type CountryConfig = {
   locale: string;
   vatBp: number;
   vatLabel: string;
+  timeZone: string;
 };
 
 export const COUNTRIES: Record<CountryCode, CountryConfig> = {
-  HR: { code: "HR", currency: "EUR", locale: "hr-HR", vatBp: 2500, vatLabel: "PDV" },
-  SI: { code: "SI", currency: "EUR", locale: "sl-SI", vatBp: 2200, vatLabel: "DDV" },
-  BA: { code: "BA", currency: "BAM", locale: "bs-BA", vatBp: 1700, vatLabel: "PDV" },
-  RS: { code: "RS", currency: "RSD", locale: "sr-Latn-RS", vatBp: 2000, vatLabel: "PDV" },
-  ME: { code: "ME", currency: "EUR", locale: "sr-Latn-ME", vatBp: 2100, vatLabel: "PDV" },
-  AT: { code: "AT", currency: "EUR", locale: "de-AT", vatBp: 2000, vatLabel: "USt" },
+  HR: { code: "HR", currency: "EUR", locale: "hr-HR", vatBp: 2500, vatLabel: "PDV", timeZone: "Europe/Zagreb" },
+  SI: { code: "SI", currency: "EUR", locale: "sl-SI", vatBp: 2200, vatLabel: "DDV", timeZone: "Europe/Ljubljana" },
+  BA: { code: "BA", currency: "BAM", locale: "bs-BA", vatBp: 1700, vatLabel: "PDV", timeZone: "Europe/Sarajevo" },
+  RS: { code: "RS", currency: "RSD", locale: "sr-Latn-RS", vatBp: 2000, vatLabel: "PDV", timeZone: "Europe/Belgrade" },
+  ME: { code: "ME", currency: "EUR", locale: "sr-Latn-ME", vatBp: 2100, vatLabel: "PDV", timeZone: "Europe/Podgorica" },
+  AT: { code: "AT", currency: "EUR", locale: "de-AT", vatBp: 2000, vatLabel: "USt", timeZone: "Europe/Vienna" },
 };
 
 /** Net amount (cents) to gross, rounded to whole cents. */
