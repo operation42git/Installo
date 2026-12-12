@@ -2,6 +2,8 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
+// Loaded on every page so the browser's one-time install event is never missed.
+import "./install-app";
 
 const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
 const EVERY_MS = 5 * 60 * 1000;

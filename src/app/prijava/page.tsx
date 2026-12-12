@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signInDemo } from "@/server/auth-actions";
+import { InstallApp } from "@/components/app/install-app";
 import { currentUserOrNull } from "@/server/company";
 import { demoLoginEnabled } from "@/server/session";
 
@@ -46,6 +47,7 @@ export default async function LoginPage() {
           <Button variant="outline" size="lg" disabled><Mail />{t("emailLogin")}</Button>
           <p className="text-xs text-muted-foreground">{t("soon")}</p>
         </Card>
+        <div className="flex justify-center"><InstallApp compact /></div>
       </main>
     </div>
   );
