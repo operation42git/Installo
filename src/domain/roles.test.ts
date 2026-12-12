@@ -39,3 +39,17 @@ describe("roles", () => {
     expect(teamNeedsApproval([owner, installer])).toBe(true);
   });
 });
+
+describe("pricesToRanks", () => {
+  it("replaces amounts with the rank per power class and keeps the order", async () => {
+    const { pricesToRanks } = await import("./hide-prices");
+    const out = pricesToRanks([
+      { id: "a", units: [{ kw: 2.5, price: 125000 }, { kw: 3.5, price: 150000 }] },
+      { id: "b", units: [{ kw: 2.5, price: 64000 }, { kw: 3.5, price: 77000 }] },
+      { id: "c", units: [{ kw: 2.5, price: 99000 }] },
+    ]);
+    expect(out.find((s) => s.id === "a")!.units).toEqual([{ kw: 2.5, price: 3 }, { kw: 3.5, price: 2 }]);
+    expect(out.find((s) => s.id === "b")!.units).toEqual([{ kw: 2.5, price: 1 }, { kw: 3.5, price: 1 }]);
+    expect(out.find((s) => s.id === "c")!.units).toEqual([{ kw: 2.5, price: 2 }]);
+  });
+});

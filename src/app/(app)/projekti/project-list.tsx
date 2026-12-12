@@ -108,7 +108,7 @@ export function ProjectList({ rows, initialStatus, initialQuery, approvalOn = fa
         <div role="tablist" aria-label={t("filter")} className="hidden rounded-lg bg-zinc-100 p-[3px] md:inline-flex">
           {options.map((s) => (
             <button key={s ?? "all"} role="tab" type="button" aria-selected={status === s} onClick={() => setStatus(s)}
-              className={cn("inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-zinc-600 hover:text-zinc-900",
+              className={cn("inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium text-zinc-600 hover:text-zinc-900",
                 status === s && "bg-white text-zinc-900 shadow-sm")}>
               {label(s)}
               <span className={cn("rounded px-1.5 text-xs tabular-nums text-zinc-500", status === s ? "bg-zinc-100" : "bg-zinc-200/70")}>{count(s)}</span>
