@@ -5,12 +5,14 @@ import { accessWarning, extraPipeMetres, runIssues } from "./outdoor";
 import { summarise, estimateDuration, type QuoteSettings } from "./quote";
 import { gross, net } from "./tax";
 import { formatMoney } from "./money";
+import { DEFAULT_MATERIAL_SETTINGS } from "./materials";
 
 const settings: QuoteSettings = {
   installPrice: 35000,
   extras: { crane: 16000, rope: 22000, pipePerMetre: 3000, pump: 12000, oldUnitRemoval: 8000, thickWall: 6000, newCircuit: 15000 },
   distributorDiscountBp: 1800,
   installCostBp: 4500,
+  materials: { ...DEFAULT_MATERIAL_SETTINGS, onQuote: "included" }, // keeps these totals free of material
 };
 const prices: Record<string, number> = { "a:3.5": 150000, "b:3.5": 77000, "a:2.5": 125000 };
 const lookup = (s: string, kw: number) => prices[`${s}:${kw}`];
@@ -57,7 +59,7 @@ describe("quote", () => {
     { id: "3", name: "Prazna", kw: 2.5, offered: [] },
   ];
   it("gives a min-max range over offered options plus extras", () => {
-    const q = summarise(rooms, { ...DEFAULT_CONDITIONS, condensatePump: true }, settings, lookup);
+    const q = summarise(rooms, { ...DEFAULT_CONDITIONS, condensatePump: true }, settings, lookup, {});
     expect(q.rooms).toHaveLength(2);
     expect(q.min).toBe(77000 + 35000 + 125000 + 35000 + 12000);
     expect(q.max).toBe(150000 + 35000 + 125000 + 35000 + 12000);
@@ -65,7 +67,7 @@ describe("quote", () => {
   });
   it("totals the customer's choice once every room is chosen", () => {
     const chosen = rooms.map((r) => ({ ...r, chosen: r.offered[r.offered.length - 1] ?? null }));
-    const q = summarise(chosen, DEFAULT_CONDITIONS, settings, lookup);
+    const q = summarise(chosen, DEFAULT_CONDITIONS, settings, lookup, {});
     expect(q.allChosen).toBe(true);
     expect(q.chosenTotal).toBe(77000 + 35000 + 125000 + 35000);
   });
@@ -120,7 +122,7 @@ describe("outdoor unit run", () => {
       { id: "2", name: "Spavaća", kw: 2.5, offered: ["a"], pipeM: 6 },
       { id: "3", name: "Bez ponude", kw: 2.5, offered: [], pipeM: 30 },
     ];
-    const q = summarise(rooms, DEFAULT_CONDITIONS, { ...settings, includedPipeM: 4 }, lookup);
+    const q = summarise(rooms, DEFAULT_CONDITIONS, { ...settings, includedPipeM: 4 }, lookup, {});
     expect(q.extras).toEqual([{ key: "pipe", qty: 7, unitPrice: 3000, amount: 21000 }]);
   });
   it("fills fields missing from older saved projects", () => {

@@ -1,5 +1,6 @@
 import { boolean, integer, jsonb, pgTable, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 import type { Conditions, ExtraPrices } from "@/domain/conditions";
+import type { MaterialEdits, MaterialSettings } from "@/domain/materials";
 import type { CountryCode } from "@/domain/tax";
 import type { Currency } from "@/domain/money";
 import type { Duration, Slot } from "@/domain/schedule";
@@ -23,6 +24,8 @@ export type CompanySettings = {
   installCostBp: number;
   brands: string[];
   quoteValidDays: number;
+  /** Optional: rows saved before material existed get defaults (materialSettings()). */
+  materials?: MaterialSettings;
   /** Pipe metres per indoor unit covered by the standard installation price. */
   includedPipeM?: number;
 };
@@ -128,6 +131,8 @@ export const projects = pgTable("projects", {
   aiPending: jsonb("ai_pending").$type<AiPending>().notNull().default({}),
   conditions: jsonb("conditions").$type<Conditions>().notNull(),
   note: text("note").notNull().default(""),
+  /** Installer's changes to the proposed installation material (see domain/materials). */
+  materials: jsonb("materials").$type<MaterialEdits>().notNull().default({}),
   quoteNumber: text("quote_number"),
   shareToken: text("share_token").unique(),
   sentAt: timestamp("sent_at", { withTimezone: true }),
