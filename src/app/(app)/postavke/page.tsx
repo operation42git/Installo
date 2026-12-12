@@ -1,3 +1,4 @@
+import { DEFAULT_INCLUDED_PIPE_M } from "@/domain/outdoor";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/components/app/page-header";
 import { currentCompany, currentUser } from "@/server/company";
@@ -25,6 +26,7 @@ export default async function SettingsPage() {
           name: company.name, taxId: company.taxId ?? "", contactName: company.contactName ?? "", phone: company.phone ?? "",
           installPrice: company.settings.installPrice, distributorDiscountBp: company.settings.distributorDiscountBp,
           extras: company.settings.extras, brands: company.settings.brands,
+          includedPipeM: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M,
         }}
         currency={company.currency}
       />

@@ -103,7 +103,7 @@
     "title": "Uvjeti montaže",
     "subtitle": "Sve je postavljeno na standardno. Dodirni samo ono što odstupa.",
     "standard": "Standardna montaža.",
-    "standardDetail": "Do 4 m cijevi, bušenje do 40 cm, kondenzat, struja i puštanje u rad.",
+    "standardDetail": "Do {m} m cijevi po jedinici, bušenje do 40 cm, kondenzat, struja i puštanje u rad.",
     "extrasCount": "{n, plural, one {# dodatak} few {# dodatka} other {# dodataka}}: +{amount}",
     "extrasDetail": "ide u ponudu kao zasebna stavka.",
     "resetStandard": "Sve standardno",
@@ -140,7 +140,18 @@
     "permitTitle": "Stan, zgrada ili zaštićena fasada?",
     "permitText": "Vanjska jedinica može trebati suglasnost suvlasnika ili konzervatora. Provjeri s kupcem prije montaže.",
     "note": "Bilješka",
-    "notePh": "npr. vanjska jedinica na balkonu, 3. kat"
+    "notePh": "npr. vanjska jedinica na balkonu, 3. kat",
+    "placeQ": "Gdje ide vanjska jedinica?",
+    "place": {
+      "wall": "Fasada",
+      "balcony": "Balkon",
+      "ground": "Tlo",
+      "roof": "Krov"
+    },
+    "heightQ": "Visina od tla",
+    "runHint": "Duljinu cijevi i visinsku razliku do svake unutarnje jedinice upisuješ u Prostorijama.",
+    "accessWarn": "Na {m} m s ljestava se obično ne može. Treba li dizalica ili alpinist?",
+    "pipeLegacy": "Stari unos za cijeli projekt. Cijevi sada upisuješ po prostoriji."
   },
   "rooms": {
     "title": "Prostorije",
@@ -186,7 +197,21 @@
       "heating": "Za grijanje"
     },
     "noRooms": "Još nema prostorija. Izdiktiraj ih ili dodaj ručno.",
-    "addRoomTop": "Dodaj prostoriju"
+    "addRoomTop": "Dodaj prostoriju",
+    "runTitle": "Do vanjske jedinice",
+    "pipeLabel": "Duljina cijevi",
+    "pipeStd": "do {m} m",
+    "pipeExtra": "+{m} m cijevi, +{amount}",
+    "heightLabel": "Visinska razlika",
+    "outdoorAbove": "Vanjska iznad",
+    "outdoorBelow": "Vanjska ispod",
+    "runBlocked": "{n, plural, one {# odabrana jedinica ne može} few {# odabrane jedinice ne mogu} other {# odabranih jedinica ne može}} ovu duljinu ili visinu. Makni je ili odaberi drugu.",
+    "issue": {
+      "pipeLong": "Cijev {value} m, max {limit} m",
+      "pipeShort": "Cijev {value} m, min {limit} m",
+      "heightAbove": "Vanjska {value} m iznad, max {limit} m",
+      "heightBelow": "Vanjska {value} m ispod, max {limit} m"
+    }
   },
   "quote": {
     "title": "Ponuda",
@@ -220,7 +245,9 @@
     "discountInstall": "Rabat i montaža",
     "equipment": "Oprema",
     "install": "Standardna montaža",
-    "pdfDownload": "Preuzmi PDF"
+    "pdfDownload": "Preuzmi PDF",
+    "runWarnTitle": "Provjeri prije slanja (kupac ovo ne vidi)",
+    "runWarnFix": "Ispravi u Prostorijama"
   },
   "customer": {
     "validUntil": "Ponuda {n} · vrijedi do {date}",
@@ -314,7 +341,8 @@
     "crewHint": "Tko radi montaže. Za samostalnog instalatera dovoljno si ti.",
     "addTech": "Dodaj",
     "techPh": "Ime člana ekipe",
-    "me": "ja"
+    "me": "ja",
+    "includedPipe": "Cijevi u standardnoj montaži, po jedinici"
   },
   "extras": {
     "crane": "Dizalica za vanjsku jedinicu",
