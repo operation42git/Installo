@@ -1,4 +1,6 @@
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { getDb } from "@/db/client";
+import { quotePhotos } from "@/server/photos";
 import { loadPublicQuote } from "@/server/public-quote";
 import { CustomerHeader } from "./customer-header";
 import { Picker, type PickerRoom } from "./picker";
@@ -7,8 +9,9 @@ export const metadata = { robots: { index: false } };
 
 export default async function CustomerQuotePage({ params }: PageProps<"/p/[token]">) {
   const { token } = await params;
-  const [t, tm, format, locale] = await Promise.all([getTranslations("customer"), getTranslations("materials"), getFormatter(), getLocale()]);
+  const [t, tm, tp, format, locale] = await Promise.all([getTranslations("customer"), getTranslations("materials"), getTranslations("photos"), getFormatter(), getLocale()]);
   const { project, company, country, catalog, q, validUntil } = await loadPublicQuote(token);
+  const photos = await quotePhotos(await getDb(), project.id);
   const rooms: PickerRoom[] = q.rooms.map(({ room, options }) => ({
     id: room.id, name: room.name, kw: room.kw, chosen: room.chosen ?? null,
     options: options.map((o) => {
@@ -35,6 +38,23 @@ export default async function CustomerQuotePage({ params }: PageProps<"/p/[token
           intlLocale={country.locale}
           contact={{ name: company.contactName ?? company.name, phone: company.phone ?? "" }}
         />
+        {photos.length > 0 && (
+          <section className="flex flex-col gap-2">
+            <h2 className="font-semibold">{tp("customerTitle")}</h2>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {photos.map((p) => {
+                const label = [project.rooms.find((r) => r.id === p.roomId)?.name, p.caption || tp(`kind.${p.kind}`)].filter(Boolean).join(" · ");
+                return (
+                  <a key={p.id} href={`/p/${token}/photos/${p.id}`} target="_blank" rel="noreferrer" className="flex flex-col gap-1">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- served only for photos on this quote */}
+                    <img src={`/p/${token}/photos/${p.id}?v=thumb`} alt={label} loading="lazy" className="aspect-[4/3] w-full rounded-md border bg-white object-cover" />
+                    <span className="truncate text-xs text-zinc-600">{label}</span>
+                  </a>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

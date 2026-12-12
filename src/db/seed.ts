@@ -256,6 +256,9 @@ async function seedDemoSchedule(db: DB) {
 
 /** Puts the demo company back to the seeded state (projects, crew, calendar and settings). */
 export async function resetDemo(db: DB) {
+  // Photos first: their files live outside the database and must go too.
+  const { removeCompanyPhotos } = await import("@/server/photos");
+  await removeCompanyPhotos(db, DEMO_COMPANY_ID);
   const ps = await db.select({ id: s.projects.id }).from(s.projects).where(eq(s.projects.companyId, DEMO_COMPANY_ID));
   await db.delete(s.appointments).where(eq(s.appointments.companyId, DEMO_COMPANY_ID));
   await db.delete(s.technicians).where(eq(s.technicians.companyId, DEMO_COMPANY_ID));
