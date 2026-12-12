@@ -393,5 +393,14 @@
     "of": "od",
     "draftWatermark": "NACRT",
     "contact": "Kontakt"
+  },
+  "install": {
+    "title": "Aplikacija na mobitelu",
+    "hint": "Instaliraj Installo kao aplikaciju: otvara se bez preglednika i sama se ažurira.",
+    "button": "Instaliraj aplikaciju",
+    "installed": "Aplikacija je instalirana na ovom uređaju.",
+    "ios": "U Safariju dodirni Dijeli, pa „Dodaj na početni zaslon”.",
+    "android": "U Chromeu otvori izbornik ⋮ i odaberi „Instaliraj aplikaciju” ili „Dodaj na početni zaslon”.",
+    "desktop": "U Chromeu ili Edgeu klikni ikonu za instalaciju u adresnoj traci."
   }
 }

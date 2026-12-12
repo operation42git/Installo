@@ -4,6 +4,7 @@ import { currentCompany, currentUser } from "@/server/company";
 import { UserMenu } from "@/components/app/user-menu";
 import { getCatalog, listTechnicians } from "@/server/queries";
 import { CrewCard } from "./crew-card";
+import { InstallApp } from "@/components/app/install-app";
 import { SettingsForm } from "./settings-form";
 
 export async function generateMetadata() {
@@ -27,6 +28,7 @@ export default async function SettingsPage() {
         }}
         currency={company.currency}
       />
+      <InstallApp />
       <CrewCard techs={techs.map((x) => ({ id: x.id, name: x.name, isSelf: x.isSelf }))} />
       <div className="md:hidden"><UserMenu compact name={user.name} isDemo={user.isDemo} /></div>
     </Page>

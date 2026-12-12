@@ -14,6 +14,8 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD_ID: BUILD_ID },
   // Read at runtime from disk, so they must ship with the server bundle.
   outputFileTracingIncludes: { "/**": ["./drizzle/**/*", "./assets/**/*"] },
+  // The local embedded database is per machine, never part of a build.
+  outputFileTracingExcludes: { "/**": ["./.data/**/*"] },
   // Every screen is per-user and live data, so pages render dynamically.
   serverExternalPackages: ["@electric-sql/pglite", "pdfkit"],
   turbopack: {
