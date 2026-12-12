@@ -104,7 +104,8 @@ export const prices = pgTable(
   (t) => [uniqueIndex("prices_unit_company_cur").on(t.unitId, t.companyId, t.currency)],
 );
 
-export type ProjectStatus = "draft" | "sent" | "chosen" | "scheduled";
+import type { ProjectStatus } from "@/domain/status";
+export { PROJECT_STATUSES, type ProjectStatus } from "@/domain/status";
 /** Which fields were filled by AI and not yet confirmed by the installer. */
 export type AiPending = Record<string, boolean>;
 

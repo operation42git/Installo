@@ -6,7 +6,7 @@
   "nav": {
     "projects": "Projekti",
     "settings": "Postavke",
-    "newQuote": "Nova ponuda",
+    "newQuote": "Novi projekt",
     "language": "Jezik",
     "schedule": "Raspored"
   },
@@ -53,9 +53,8 @@
   },
   "projects": {
     "title": "Projekti",
-    "subtitle": "Kontakt, uvjeti, prostorije i ponuda. Četiri koraka do ponude.",
-    "empty": "Još nema projekata. Napravi prvu ponudu.",
-    "newHint": "Kontakt, uvjeti, prostorije, ponuda",
+    "subtitle": "{n, plural, one {# projekt} few {# projekta} other {# projekata}}",
+    "empty": "Još nema projekata",
     "continue": "nastavi: {step}",
     "rooms": "{n, plural, one {# prostorija} few {# prostorije} other {# prostorija}}",
     "noName": "Novi kupac",
@@ -65,7 +64,23 @@
     "quote": "Ponuda",
     "customer": "Kupac",
     "updated": "Ažurirano",
-    "amount": "Iznos"
+    "amount": "Iznos",
+    "all": "Svi",
+    "search": "Traži po imenu kupca",
+    "count": "{n}",
+    "shown": "Prikazano {x} od {n}",
+    "next": "Status · sljedeće",
+    "sentOn": "poslano {date}",
+    "waitingDate": "čeka termin",
+    "noMatch": "Nema projekata za „{q}”",
+    "noMatchStatus": "Nema projekata u statusu {status}",
+    "clearFilters": "Očisti filtre",
+    "today": "danas",
+    "yesterday": "jučer",
+    "emptyHint": "Napravi prvi projekt",
+    "resume": "Nastavi",
+    "clear": "Očisti pretragu",
+    "filter": "Filtriraj po statusu"
   },
   "contact": {
     "title": "Kontakt kupca",

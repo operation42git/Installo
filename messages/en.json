@@ -6,7 +6,7 @@
   "nav": {
     "projects": "Projects",
     "settings": "Settings",
-    "newQuote": "New quote",
+    "newQuote": "New project",
     "language": "Language",
     "schedule": "Schedule"
   },
@@ -53,9 +53,8 @@
   },
   "projects": {
     "title": "Projects",
-    "subtitle": "Contact, conditions, rooms and quote. Four steps to a quote.",
-    "empty": "No projects yet. Make your first quote.",
-    "newHint": "Contact, conditions, rooms, quote",
+    "subtitle": "{n, plural, one {# project} other {# projects}}",
+    "empty": "No projects yet",
     "continue": "continue: {step}",
     "rooms": "{n, plural, one {# room} other {# rooms}}",
     "noName": "New customer",
@@ -65,7 +64,23 @@
     "quote": "Quote",
     "customer": "Customer",
     "updated": "Updated",
-    "amount": "Amount"
+    "amount": "Amount",
+    "all": "All",
+    "search": "Search by customer name",
+    "count": "{n}",
+    "shown": "Showing {x} of {n}",
+    "next": "Status · next",
+    "sentOn": "sent {date}",
+    "waitingDate": "waiting for a date",
+    "noMatch": "No projects for “{q}”",
+    "noMatchStatus": "No projects with status {status}",
+    "clearFilters": "Clear filters",
+    "today": "today",
+    "yesterday": "yesterday",
+    "emptyHint": "Create your first project",
+    "resume": "Continue",
+    "clear": "Clear search",
+    "filter": "Filter by status"
   },
   "contact": {
     "title": "Customer contact",
