@@ -5,6 +5,7 @@ import { appointments, prices, projects, rooms, series, technicians, units, type
 import { addDays } from "@/domain/schedule";
 import { COUNTRIES } from "@/domain/tax";
 import type { QuoteSettings } from "@/domain/quote";
+import { materialSettings } from "@/domain/materials";
 
 export async function listProjects(companyId: string) {
   const db = await getDb();
@@ -68,6 +69,7 @@ export function quoteSettings(c: Company): QuoteSettings {
     extras: c.settings.extras,
     distributorDiscountBp: c.settings.distributorDiscountBp,
     installCostBp: c.settings.installCostBp,
+    materials: materialSettings(c.settings.materials),
   };
 }
 

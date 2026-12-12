@@ -8,6 +8,7 @@ import { getDb } from "@/db/client";
 import { appointments, companies, projects, rooms, technicians, type CompanySettings } from "@/db/schema";
 import { canBook, DURATIONS, SLOTS, addDays } from "@/domain/schedule";
 import { DEFAULT_CONDITIONS, type Conditions } from "@/domain/conditions";
+import { MATERIAL_KEYS, materialSettings, type MaterialEdits } from "@/domain/materials";
 import { estimateKw, stepKw } from "@/domain/sizing";
 import { suggest } from "@/domain/suggest";
 import { extractContact, extractRooms } from "@/ai/extract";
@@ -189,6 +190,32 @@ export async function sendQuote(projectId: string, via: string) {
   return { shareToken, quoteNumber };
 }
 
+/* ---------- installation material ---------- */
+
+const Override = z.object({
+  qty: z.number().min(0).max(100000).optional(),
+  unitPrice: z.number().int().min(0).max(100_000_000).optional(),
+  removed: z.boolean().optional(),
+});
+const MaterialEditsInput = z.object({
+  allowanceBp: z.number().int().min(0).max(5000).optional(),
+  lines: z.partialRecord(z.enum(MATERIAL_KEYS), Override).optional(),
+  custom: z.array(z.object({
+    id: z.string().min(1).max(20),
+    name: z.string().trim().min(1).max(120),
+    unit: z.enum(["m", "pcs"]),
+    qty: z.number().min(0).max(100000),
+    unitPrice: z.number().int().min(0).max(100_000_000),
+  })).max(50).optional(),
+});
+
+/** Stores the installer's changes to the proposed material list; {} goes back to the proposal. */
+export async function saveMaterials(projectId: string, edits: MaterialEdits) {
+  await ownProject(projectId);
+  await touch(projectId, { materials: MaterialEditsInput.parse(edits) });
+  revalidatePath(`/projekti/${projectId}/ponuda`);
+}
+
 /* ---------- customer (public, by token) ---------- */
 
 export async function customerChoose(token: string, picks: Record<string, string>) {
@@ -278,6 +305,13 @@ const SettingsInput = z.object({
     newCircuit: z.number().int().min(0),
   }),
   brands: z.array(z.string()).min(1),
+  materials: z.object({
+    onQuote: z.enum(["itemised", "included"]),
+    allowanceBp: z.number().int().min(0).max(5000),
+    stdPipeMetres: z.number().int().min(0).max(50),
+    markupBp: z.number().int().min(0).max(50000),
+    prices: z.record(z.enum(MATERIAL_KEYS), z.number().int().min(0)),
+  }),
 });
 
 export async function saveSettings(input: z.infer<typeof SettingsInput>) {
@@ -285,7 +319,7 @@ export async function saveSettings(input: z.infer<typeof SettingsInput>) {
   const s = SettingsInput.parse(input);
   const settings: CompanySettings = {
     ...company.settings, installPrice: s.installPrice, distributorDiscountBp: s.distributorDiscountBp,
-    extras: s.extras, brands: s.brands,
+    extras: s.extras, brands: s.brands, materials: materialSettings(s.materials),
   };
   const db = await getDb();
   await db.update(companies).set({ name: s.name, taxId: s.taxId, contactName: s.contactName, phone: s.phone, settings, updatedAt: new Date() }).where(eq(companies.id, company.id));

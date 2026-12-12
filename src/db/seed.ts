@@ -42,6 +42,14 @@ const DEMO_SETTINGS: s.CompanySettings = {
   installCostBp: 4500,
   brands: ["Daikin", "Mitsubishi Electric", "Samsung", "Gree"],
   quoteValidDays: 15,
+  // SAMPLE gross prices in EUR for the demo company, not supplier prices.
+  materials: {
+    onQuote: "itemised", allowanceBp: 500, stdPipeMetres: 4, markupBp: 3000,
+    prices: {
+      pipeS: 1100, pipeM: 1350, pipeL: 1650, cable: 220, condensate: 120, trunking: 450,
+      bracket: 3500, pads: 900, smallParts: 1500, powerCable: 180, breaker: 1400,
+    },
+  },
 };
 
 /** Runs on every start: creates whatever is missing, never overwrites. */
@@ -61,6 +69,9 @@ export async function seed(db: DB) {
   else {
     const crew = await db.select({ id: s.technicians.id }).from(s.technicians).where(eq(s.technicians.companyId, DEMO_COMPANY_ID));
     if (!crew.length) await seedDemoSchedule(db); // databases created before the calendar existed
+    if (!company.settings.materials) { // databases created before installation material existed
+      await db.update(s.companies).set({ settings: { ...company.settings, materials: DEMO_SETTINGS.materials } }).where(eq(s.companies.id, DEMO_COMPANY_ID));
+    }
   }
   const [user] = await db.select().from(s.users).where(eq(s.users.id, DEMO_USER_ID));
   if (!user) {

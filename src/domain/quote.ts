@@ -1,4 +1,5 @@
 import { extraLines, type Conditions, type ExtraPrices } from "./conditions";
+import { summariseMaterials, type MaterialEdits, type MaterialSettings } from "./materials";
 
 /**
  * Quote maths. All amounts are gross (VAT included) cents in the company's
@@ -19,6 +20,7 @@ export type QuoteSettings = {
   extras: ExtraPrices;
   distributorDiscountBp: number; // installer's purchase discount on list price
   installCostBp: number; // share of install price that is the installer's cost
+  materials: MaterialSettings;
 };
 
 export type PriceLookup = (seriesId: string, kw: number) => number | undefined;
@@ -29,9 +31,12 @@ export function optionTotal(lookup: PriceLookup, s: QuoteSettings, seriesId: str
   return { equipment, install: s.installPrice, total: equipment + s.installPrice };
 }
 
-export function summarise(rooms: QuoteRoom[], c: Conditions, s: QuoteSettings, lookup: PriceLookup) {
+export function summarise(rooms: QuoteRoom[], c: Conditions, s: QuoteSettings, lookup: PriceLookup, edits: MaterialEdits = {}) {
   const extras = extraLines(c, s.extras);
-  const extrasTotal = extras.reduce((a, x) => a + x.amount, 0);
+  const materials = summariseMaterials(rooms, c, s.materials, edits);
+  // Itemised material is charged on top; otherwise it sits inside the installation price.
+  const materialsCharged = materials.itemised ? materials.total : 0;
+  const extrasTotal = extras.reduce((a, x) => a + x.amount, 0) + materialsCharged;
   const priced = rooms
     .filter((r) => r.offered.length)
     .map((r) => {
@@ -52,12 +57,13 @@ export function summarise(rooms: QuoteRoom[], c: Conditions, s: QuoteSettings, l
 
   // Installer's margin (never shown to the customer): equipment discount
   // plus the labour share of the standard installation, at the top option.
+  // Material adds its markup when charged, and costs its full price when included.
   const maxMargin = priced.reduce((a, r) => {
     const top = Math.max(...r.options.map((o) => o.equipment));
     return a + Math.round((top * s.distributorDiscountBp) / 10000) + Math.round((s.installPrice * (10000 - s.installCostBp)) / 10000);
-  }, 0);
+  }, 0) + (priced.length ? materialsCharged - materials.cost : 0);
 
-  return { rooms: priced, extras, extrasTotal, min, max, chosenTotal, allChosen, maxMargin };
+  return { rooms: priced, extras, extrasTotal, materials, min, max, chosenTotal, allChosen, maxMargin };
 }
 
 /** Estimated duration of the installation from the number of indoor units. */
