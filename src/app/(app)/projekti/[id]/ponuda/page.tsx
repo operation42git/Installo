@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { ChevronLeft, CircleCheck, ClipboardCheck, Eye, Lock, Send, Snowflake, TriangleAlert } from "lucide-react";
 import { eq } from "drizzle-orm";
-import { getDb } from "@/db/client";
 import { users } from "@/db/schema";
 import { getTranslations } from "next-intl/server";
 import { Page, PageHeader } from "@/components/app/page-header";
 import { StatusBadge } from "@/components/app/status-badge";
+import { ProjectPhotos } from "@/components/flow/project-photos";
 import { StepBar } from "@/components/flow/step-bar";
+import { getDb } from "@/db/client";
+import { listPhotos, toView } from "@/server/photos";
 import { UnitPicture } from "@/components/unit-picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -32,6 +34,7 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
   const review = project.status === "review";
   const author = review && project.createdBy ? (await (await getDb()).select({ name: users.name }).from(users).where(eq(users.id, project.createdBy)))[0]?.name : undefined;
   const fmtDate = (d: Date) => new Intl.DateTimeFormat(country.locale, { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit", timeZone: country.timeZone }).format(d);
+  const photos = await listPhotos(await getDb(), company.id, id);
   const q = summarise(project.rooms, project.conditions, settings, catalog.lookup, project.materials);
   const cents = fmtCents(company.currency, country.locale);
   const fmtC = (v: number) => (can.seePrices ? cents(v) : "");
@@ -181,6 +184,7 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
             ) : (
               <SubmitPanel projectId={id} status={project.status} disabled={!project.rooms.some((r) => r.offered.length)} />
             )}
+            <ProjectPhotos variant="quote" projectId={id} photos={photos.map(toView)} rooms={project.rooms.map((r) => ({ id: r.id, name: r.name }))} />
             {can.seePrices && <Card className="flex flex-col gap-1 p-4">
               <div className="flex items-center"><span className="flex-1 font-semibold">{t("margin")}</span><Lock className="size-3.5 text-zinc-500" /></div>
               <span className="text-xs text-muted-foreground">{t("marginNote")}</span>

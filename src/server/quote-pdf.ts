@@ -7,6 +7,7 @@ import type { CountryConfig } from "@/domain/tax";
 import { DEFAULT_INCLUDED_PIPE_M } from "@/domain/outdoor";
 import type { summarise } from "@/domain/quote";
 import { fmtKw, makeFmt } from "@/lib/format";
+import type { PdfPhoto } from "./photos";
 import { fmtCents, materialName, materialQty } from "@/lib/materials";
 import type { CatalogSeries } from "./queries";
 
@@ -22,13 +23,15 @@ type Input = {
   project: { quoteNumber: string | null; customerName: string; customerPhone: string; customerEmail: string; siteAddress: string; sentAt: Date | null; multiSplit: boolean };
   q: Quote;
   series: CatalogSeries[];
+  /** Photos the installer marked for the quote, with their bytes. */
+  photos?: PdfPhoto[];
 };
 
 const C = { ink: "#09090B", muted: "#71717A", line: "#E4E4E7", soft: "#F4F4F5", blue: "#2563EB", green: "#059669" };
 const M = 48;
 
-export async function renderQuotePdf({ company, country, project, q, series }: Input): Promise<Buffer> {
-  const [t, tq, te, tm, format] = await Promise.all([getTranslations("pdf"), getTranslations("quote"), getTranslations("extras"), getTranslations("materials"), getFormatter()]);
+export async function renderQuotePdf({ company, country, project, q, series, photos = [] }: Input): Promise<Buffer> {
+  const [t, tq, te, tm, tp, format] = await Promise.all([getTranslations("pdf"), getTranslations("quote"), getTranslations("extras"), getTranslations("materials"), getTranslations("photos"), getFormatter()]);
   const fmtC = fmtCents(company.currency, country.locale);
   const mat = q.materials.itemised && q.rooms.length ? q.materials.lines : [];
   const fmt = makeFmt(company.currency, country.locale);
@@ -147,6 +150,34 @@ export async function renderQuotePdf({ company, country, project, q, series }: I
   doc.y = ty + 44;
   doc.font("R").fontSize(8.5).fillColor(C.muted)
     .text((mat.length ? tm : tq)(mat.length ? "includesItemised" : "includes", { m: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M, vat: country.vatLabel, days: company.settings.quoteValidDays }), M, doc.y, { width: W });
+
+  // Photos: two per row, each scaled into its cell, caption below
+  if (photos.length) {
+    doc.y += 24;
+    ensure(40 + 200);
+    doc.font("B").fontSize(11).fillColor(C.ink).text(tp("pdfTitle"), M, doc.y);
+    doc.moveDown(0.5);
+    const gap = 14, cellW = (W - gap) / 2, cellH = 190;
+    const roomName = (id: string | null) => (id ? q.rooms.find((r) => r.room.id === id)?.room.name : undefined);
+    for (let i = 0; i < photos.length; i += 2) {
+      ensure(cellH + 30);
+      const y = doc.y;
+      for (const [j, p] of photos.slice(i, i + 2).entries()) {
+        const x = M + j * (cellW + gap);
+        const k = Math.min(cellW / p.width, cellH / p.height);
+        const w = p.width * k, h = p.height * k;
+        doc.rect(x, y, cellW, cellH).fill(C.soft);
+        try {
+          doc.image(p.body, x + (cellW - w) / 2, y + (cellH - h) / 2, { width: w, height: h });
+        } catch (e) {
+          console.warn("[pdf] photo skipped", p.id, e);
+        }
+        const label = [roomName(p.roomId), p.caption || tp(`kind.${p.kind}`)].filter(Boolean).join(" · ");
+        doc.font("R").fontSize(8.5).fillColor(C.muted).text(label, x, y + cellH + 4, { width: cellW, height: 22, ellipsis: true });
+      }
+      doc.y = y + cellH + 28;
+    }
+  }
 
   // Footer on every page
   const range = doc.bufferedPageRange();

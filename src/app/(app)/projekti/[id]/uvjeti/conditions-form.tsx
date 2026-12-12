@@ -45,8 +45,10 @@ return (
 
 const NO_PRICES: ExtraPrices = { crane: 0, rope: 0, pipePerMetre: 0, pump: 0, oldUnitRemoval: 0, thickWall: 0, newCircuit: 0 };
 
-export function ConditionsForm({ projectId, initial, note: initialNote, prices: shownPrices, includedPipeM, currency, intlLocale }: {
+export function ConditionsForm({ projectId, initial, note: initialNote, prices: shownPrices, includedPipeM, currency, intlLocale, photos }: {
   projectId: string;
+  /** The photos card, rendered by the page. */
+  photos?: React.ReactNode;
   initial: Conditions;
   note: string;
   /** null for installers, who work without prices. */
@@ -175,6 +177,8 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices: 
         <Info className="mt-0.5 size-4 shrink-0 text-zinc-500" />
         <span><b className="font-medium">{t("permitTitle")}</b> {t("permitText")}</span>
       </div>
+
+      {photos}
 
       <Card className="flex flex-col gap-2 p-4">
         <Label htmlFor="note">{t("note")} <span className="text-xs font-normal text-muted-foreground">{tc("optional")}</span></Label>
