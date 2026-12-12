@@ -13,7 +13,7 @@ export async function loadPublicQuote(token: string) {
   const db = await getDb();
   const [company] = await db.select().from(companies).where(eq(companies.id, project.companyId));
   const catalog = await getCatalog(company);
-  const q = summarise(project.rooms, project.conditions, quoteSettings(company), catalog.lookup);
+  const q = summarise(project.rooms, project.conditions, quoteSettings(company), catalog.lookup, project.materials);
   const validUntil = new Date((project.sentAt ?? new Date()).getTime() + company.settings.quoteValidDays * 86400000);
   return { project, company, country: countryOf(company), catalog, q, validUntil };
 }

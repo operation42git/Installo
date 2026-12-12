@@ -337,7 +337,7 @@
     "extra": {
       "crane": "Crane",
       "rope": "Rope access",
-      "pipePerMetre": "Extra metre of pipe",
+      "pipePerMetre": "Installing an extra metre of pipe",
       "pump": "Condensate pump",
       "oldUnitRemoval": "Old unit removal",
       "thickWall": "Wall over 40 cm",
@@ -356,7 +356,7 @@
   "extras": {
     "crane": "Crane for the outdoor unit",
     "rope": "Rope access for the outdoor unit",
-    "pipe": "Extra pipe, {qty} m",
+    "pipe": "Installing extra pipe, {qty} m",
     "thickWall": "Drilling a wall over 40 cm",
     "pump": "Condensate pump",
     "newCircuit": "New power circuit and breaker",
@@ -441,6 +441,57 @@
     "ios": "In Safari tap Share, then “Add to Home Screen”.",
     "android": "In Chrome open the ⋮ menu and choose “Install app” or “Add to Home screen”.",
     "desktop": "In Chrome or Edge click the install icon in the address bar."
+  },
+  "materials": {
+    "title": "Installation material",
+    "hint": "Installo proposes material from the rooms and installation conditions. Change a quantity or price, remove a line or add your own.",
+    "allowance": "Allowance on lengths",
+    "allowanceHint": "For cut-offs and waste, on metres. Default from Settings.",
+    "item": "Item",
+    "qty": "Quantity",
+    "unitPrice": "Price",
+    "amount": "Amount",
+    "unit": {
+      "m": "m",
+      "pcs": "pcs"
+    },
+    "proposed": "Proposed: {qty} {unit}",
+    "remove": "Remove",
+    "restore": "Restore",
+    "removed": "removed",
+    "add": "Add item",
+    "namePh": "Item name",
+    "reset": "Back to proposal",
+    "total": "Material total",
+    "line": "{name}, {qty} {unit}",
+    "includedNote": "Material is included in the installation price; the customer does not see it. Change this in Settings.",
+    "includesItemised": "Prices include the equipment, standard installation and {vat}. Installation material is listed separately. The quote is valid for {days} days.",
+    "customerIntro": "For each room, choose the air conditioner you like. The price includes the unit, installation and VAT; installation material is listed separately.",
+    "settings": {
+      "title": "Installation material",
+      "hint": "Installo proposes material for every quote from its rooms. Prices and defaults live here.",
+      "onQuote": "On the quote",
+      "itemised": "Separately, added to the price",
+      "included": "Included in installation",
+      "allowance": "Allowance on lengths (%)",
+      "markup": "Your markup on material (%)",
+      "prices": "Material prices (incl. VAT)",
+      "perM": "/m",
+      "perPc": "/pc"
+    },
+    "name": {
+      "pipeS": "Insulated copper pipe {size}",
+      "pipeM": "Insulated copper pipe {size}",
+      "pipeL": "Insulated copper pipe {size}",
+      "cable": "Indoor–outdoor interconnect cable",
+      "condensate": "Condensate hose",
+      "trunking": "PVC trunking",
+      "bracket": "Outdoor unit bracket",
+      "pads": "Anti-vibration pads",
+      "smallParts": "Small parts (plugs, screws, tape, sealant)",
+      "powerCable": "Power cable 3×2.5 mm²",
+      "breaker": "Circuit breaker"
+    }
   },
   "approval": {
     "submitTitle": "Send for approval",

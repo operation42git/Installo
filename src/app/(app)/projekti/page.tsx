@@ -29,7 +29,7 @@ export default async function ProjectsPage({ searchParams }: PageProps<"/projekt
   const short = (iso: string) => format.dateTime(new Date(`${iso}T12:00:00`), { day: "numeric", month: "numeric" });
 
   const rows: ProjectRow[] = projects.map((p) => {
-    const q = summarise(p.rooms, p.conditions, qs, catalog.lookup);
+    const q = summarise(p.rooms, p.conditions, qs, catalog.lookup, p.materials);
     const amount = !seePrices ? "" : q.chosenTotal != null ? fmt(q.chosenTotal) : q.rooms.length ? (q.max > q.min ? `${fmt(q.min)} – ${fmt(q.max)}` : fmt(q.min)) : "—";
     const next =
       p.status === "draft" ? (p.reviewNote ? t("returned") : t("continue", { step: ts(p.lastStep as "kontakt") }))

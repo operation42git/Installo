@@ -7,6 +7,7 @@ import { addDays } from "@/domain/schedule";
 import { COUNTRIES } from "@/domain/tax";
 import type { QuoteSettings } from "@/domain/quote";
 import { canSeeProject, type Actor } from "@/domain/roles";
+import { materialSettings } from "@/domain/materials";
 
 /** A company's projects; with a viewer, only those that viewer may open. */
 export async function listProjects(companyId: string, viewer?: Actor & { crewId: string | null }) {
@@ -75,6 +76,7 @@ export function quoteSettings(c: Company): QuoteSettings {
     extras: c.settings.extras,
     distributorDiscountBp: c.settings.distributorDiscountBp,
     installCostBp: c.settings.installCostBp,
+    materials: materialSettings(c.settings.materials),
     includedPipeM: c.settings.includedPipeM,
   };
 }

@@ -6,7 +6,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/projekti/[id]/ponud
   const { id } = await ctx.params;
   const { project, company, country, settings, catalog, can } = await loadProjectWithCatalog(id);
   if (!can.seePrices) return new Response("Forbidden", { status: 403 });
-  const q = summarise(project.rooms, project.conditions, settings, catalog.lookup);
+  const q = summarise(project.rooms, project.conditions, settings, catalog.lookup, project.materials);
   const pdf = await renderQuotePdf({ company, country, q, series: catalog.series, project: { ...project, multiSplit: project.conditions.multiSplit } });
   const name = `${project.quoteNumber ?? "ponuda"}-${project.customerName || "kupac"}`.replace(/[^\p{L}\p{N}-]+/gu, "-");
   return new Response(new Uint8Array(pdf), {

@@ -1,5 +1,5 @@
 {
-  "id": "6ceb5bbc-2087-4b61-a849-cb4d4c801e00",
+  "id": "9560982b-e3bd-425d-a2cf-053392816f27",
   "prevId": "10f86eb5-b1a9-4f95-81a4-95d72a0c509d",
   "version": "7",
   "dialect": "postgresql",
@@ -434,6 +434,13 @@
           "notNull": true,
           "default": "''"
         },
+        "materials": {
+          "name": "materials",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
         "quote_number": {
           "name": "quote_number",
           "type": "text",
@@ -461,36 +468,6 @@
         "chosen_at": {
           "name": "chosen_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "submitted_at": {
-          "name": "submitted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "approved_by": {
-          "name": "approved_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "approved_at": {
-          "name": "approved_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "review_note": {
-          "name": "review_note",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -522,32 +499,6 @@
             "id"
           ],
           "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "projects_created_by_users_id_fk": {
-          "name": "projects_created_by_users_id_fk",
-          "tableFrom": "projects",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        },
-        "projects_approved_by_users_id_fk": {
-          "name": "projects_approved_by_users_id_fk",
-          "tableFrom": "projects",
-          "tableTo": "users",
-          "columnsFrom": [
-            "approved_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -1016,26 +967,6 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'owner'"
-        },
-        "can_approve": {
-          "name": "can_approve",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "crew_id": {
-          "name": "crew_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "active": {
-          "name": "active",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         },
         "is_demo": {
           "name": "is_demo",
