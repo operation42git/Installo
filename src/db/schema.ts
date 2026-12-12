@@ -3,6 +3,7 @@ import type { Conditions, ExtraPrices } from "@/domain/conditions";
 import type { CountryCode } from "@/domain/tax";
 import type { Currency } from "@/domain/money";
 import type { Duration, Slot } from "@/domain/schedule";
+import type { Role } from "@/domain/roles";
 
 /**
  * Schema notes
@@ -41,16 +42,20 @@ export const companies = pgTable("companies", {
 });
 
 /**
- * People who sign in. One user belongs to one company for now (solo
- * installer = one user; teams add more users and roles later). Login itself
- * (demo button now, Supabase Auth later) only has to resolve to a user id.
+ * People who sign in. One user belongs to one company. A solo installer is
+ * one owner; a team adds office staff and installers (src/domain/roles.ts).
+ * An installer can belong to one crew (a calendar lane in technicians).
+ * Login itself (demo button now, real sign-in later) only resolves a user id.
  */
 export const users = pgTable("users", {
   id: text("id").primaryKey(),
   companyId: text("company_id").notNull().references(() => companies.id),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  role: text("role").$type<"owner" | "member">().notNull().default("owner"),
+  role: text("role").$type<Role | "member">().notNull().default("owner"),
+  canApprove: boolean("can_approve").notNull().default(false), // office staff only; owners always can
+  crewId: text("crew_id"), // technicians.id; plain text, technicians is declared below
+  active: boolean("active").notNull().default(true),
   isDemo: boolean("is_demo").notNull().default(false),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
   ...ts,
@@ -126,6 +131,12 @@ export const projects = pgTable("projects", {
   sentAt: timestamp("sent_at", { withTimezone: true }),
   sentVia: text("sent_via"),
   chosenAt: timestamp("chosen_at", { withTimezone: true }),
+  createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+  // approval: an installer's quote waits ("review") until an approver sends it
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  approvedBy: text("approved_by").references(() => users.id, { onDelete: "set null" }),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  reviewNote: text("review_note"), // why an approver sent it back
   ...ts,
 });
 
@@ -144,8 +155,9 @@ export const rooms = pgTable("rooms", {
 });
 
 /**
- * People who do installations. Optional: a solo installer has just
- * themselves (isSelf). Not the same as users: a crew member may never sign in.
+ * Crews: who does installations, one lane each in the calendar. A crew can
+ * be one person or a team (installers link to it with users.crewId). A solo
+ * installer has just themselves (isSelf). A crew member may never sign in.
  */
 export const technicians = pgTable("technicians", {
   id: text("id").primaryKey(),

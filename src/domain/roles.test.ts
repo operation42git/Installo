@@ -1,0 +1,41 @@
+import { describe, expect, it } from "vitest";
+import { canApprove, canManageCompany, canSeePrices, canSeeProject, canSendQuote, roleOf, teamNeedsApproval } from "./roles";
+
+const owner = { id: "o", role: "owner" as const };
+const office = { id: "f", role: "office" as const };
+const officeApprover = { ...office, canApprove: true };
+const installer = { id: "i", role: "installer" as const, crewId: "crew-1" };
+
+describe("roles", () => {
+  it("lets only owner and office see prices and send quotes", () => {
+    expect(canSeePrices(owner)).toBe(true);
+    expect(canSeePrices(office)).toBe(true);
+    expect(canSeePrices(installer)).toBe(false);
+    expect(canSendQuote(installer)).toBe(false);
+  });
+  it("lets office approve only when the owner allowed it", () => {
+    expect(canApprove(owner)).toBe(true);
+    expect(canApprove(office)).toBe(false);
+    expect(canApprove(officeApprover)).toBe(true);
+    expect(canApprove({ ...installer, canApprove: true })).toBe(false);
+  });
+  it("keeps team and settings with the owner", () => {
+    expect(canManageCompany(owner)).toBe(true);
+    expect(canManageCompany(officeApprover)).toBe(false);
+  });
+  it("shows an installer their own and their crew's projects only", () => {
+    expect(canSeeProject(installer, { createdBy: "i" })).toBe(true);
+    expect(canSeeProject(installer, { createdBy: "o", crewIds: ["crew-1"] })).toBe(true);
+    expect(canSeeProject(installer, { createdBy: "o", crewIds: ["crew-2"] })).toBe(false);
+    expect(canSeeProject(installer, { createdBy: null })).toBe(false);
+    expect(canSeeProject(office, { createdBy: null })).toBe(true);
+  });
+  it("treats legacy members as installers", () => {
+    expect(roleOf({ role: "member" })).toBe("installer");
+  });
+  it("needs the approval step only when the team has an installer", () => {
+    expect(teamNeedsApproval([owner])).toBe(false);
+    expect(teamNeedsApproval([owner, office])).toBe(false);
+    expect(teamNeedsApproval([owner, installer])).toBe(true);
+  });
+});
