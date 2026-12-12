@@ -103,7 +103,7 @@
     "title": "Install conditions",
     "subtitle": "Everything is set to standard. Tap only what is different.",
     "standard": "Standard installation.",
-    "standardDetail": "Up to 4 m of pipe, drilling up to 40 cm, condensate, power and commissioning.",
+    "standardDetail": "Up to {m} m of pipe per unit, drilling up to 40 cm, condensate, power and commissioning.",
     "extrasCount": "{n, plural, one {# extra} other {# extras}}: +{amount}",
     "extrasDetail": "goes on the quote as a separate line.",
     "resetStandard": "All standard",
@@ -120,7 +120,7 @@
       "crane": "Crane",
       "rope": "Rope access"
     },
-    "pipeQ": "Pipes up to 4 m per unit?",
+    "pipeQ": "Pipes up to {m} m per unit?",
     "pipeLonger": "Longer",
     "pipeMetres": "Total extra metres",
     "wallQ": "Wall up to 40 cm thick?",
@@ -140,7 +140,18 @@
     "permitTitle": "Flat, apartment block or protected facade?",
     "permitText": "The outdoor unit may need the co-owners' or the conservation office's consent. Check with the customer before installing.",
     "note": "Note",
-    "notePh": "e.g. outdoor unit on the balcony, 3rd floor"
+    "notePh": "e.g. outdoor unit on the balcony, 3rd floor",
+    "placeQ": "Where does the outdoor unit go?",
+    "place": {
+      "wall": "Facade",
+      "balcony": "Balcony",
+      "ground": "Ground",
+      "roof": "Roof"
+    },
+    "heightQ": "Height above ground",
+    "runHint": "Pipe length and height difference to each indoor unit go in Rooms.",
+    "accessWarn": "{m} m is usually too high for a ladder. Do you need a lift or rope access?",
+    "pipeLegacy": "Old entry for the whole project. Pipe is now entered per room."
   },
   "rooms": {
     "title": "Rooms",
@@ -186,7 +197,21 @@
       "heating": "For heating"
     },
     "noRooms": "No rooms yet. Dictate them or add them by hand.",
-    "addRoomTop": "Add room"
+    "addRoomTop": "Add room",
+    "runTitle": "To the outdoor unit",
+    "pipeLabel": "Pipe length",
+    "pipeStd": "up to {m} m",
+    "pipeExtra": "+{m} m pipe, +{amount}",
+    "heightLabel": "Height difference",
+    "outdoorAbove": "Outdoor above",
+    "outdoorBelow": "Outdoor below",
+    "runBlocked": "{n, plural, one {# offered unit can't} other {# offered units can't}} handle this length or height. Remove it or pick another.",
+    "issue": {
+      "pipeLong": "Pipe {value} m, max {limit} m",
+      "pipeShort": "Pipe {value} m, min {limit} m",
+      "heightAbove": "Outdoor {value} m above, max {limit} m",
+      "heightBelow": "Outdoor {value} m below, max {limit} m"
+    }
   },
   "quote": {
     "title": "Quote",
@@ -198,7 +223,7 @@
     "extras": "Extra work",
     "multiNote": "Multi split: the outdoor unit combination is confirmed before installation.",
     "range": "Total, depending on choice",
-    "includes": "Prices include equipment, standard installation (up to 4 m of pipe, drilling up to 40 cm, condensate, power) and {vat}. Valid for {days} days.",
+    "includes": "Prices include equipment, standard installation (up to {m} m of pipe per unit, drilling up to 40 cm, condensate, power) and {vat}. Valid for {days} days.",
     "send": "Send to customer",
     "sendNow": "Send quote",
     "resend": "Send again",
@@ -220,7 +245,9 @@
     "discountInstall": "Discount and installation",
     "equipment": "Equipment",
     "install": "Standard installation",
-    "pdfDownload": "Download PDF"
+    "pdfDownload": "Download PDF",
+    "runWarnTitle": "Check before sending (the customer doesn't see this)",
+    "runWarnFix": "Fix in Rooms"
   },
   "customer": {
     "validUntil": "Quote {n} · valid until {date}",
@@ -314,7 +341,8 @@
     "crewHint": "Who does installations. A solo installer only needs themselves.",
     "addTech": "Add",
     "techPh": "Crew member name",
-    "me": "me"
+    "me": "me",
+    "includedPipe": "Pipe in the standard installation, per unit"
   },
   "extras": {
     "crane": "Crane for the outdoor unit",

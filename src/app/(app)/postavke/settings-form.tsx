@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 type S = {
   name: string; taxId: string; contactName: string; phone: string; installPrice: number;
-  distributorDiscountBp: number; extras: ExtraPrices; brands: string[];
+  distributorDiscountBp: number; extras: ExtraPrices; brands: string[]; includedPipeM: number;
 };
 
 const toUnits = (cents: number) => String(cents / 100);
@@ -49,6 +49,7 @@ export function SettingsForm({ initial, allBrands, currency }: { initial: S; all
         <span className="font-semibold">{t("pricing")}</span>
         {price(t("installPrice"), s.installPrice, (c) => upd({ installPrice: c }))}
         {price(t("discount"), s.distributorDiscountBp, (c) => upd({ distributorDiscountBp: c }), "%")}
+        {price(t("includedPipe"), s.includedPipeM * 100, (c) => upd({ includedPipeM: c / 100 }), "m")}
         <span className="mt-2 text-sm font-medium">{t("extras")}</span>
         {(Object.keys(s.extras) as (keyof ExtraPrices)[]).map((k) => price(t(`extra.${k}`), s.extras[k], (c) => upd({ extras: { ...s.extras, [k]: c } })))}
       </Card>
