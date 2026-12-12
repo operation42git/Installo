@@ -120,7 +120,7 @@
       "crane": "Dizalica",
       "rope": "Alpinist"
     },
-    "pipeQ": "Cijevi do 4 m po jedinici?",
+    "pipeQ": "Cijevi do {m} m po jedinici?",
     "pipeLonger": "Duže",
     "pipeMetres": "Ukupno dodatnih metara",
     "wallQ": "Zid do 40 cm debljine?",
@@ -223,7 +223,7 @@
     "extras": "Dodatni radovi",
     "multiNote": "Multi split: kombinacija vanjske jedinice potvrđuje se prije montaže.",
     "range": "Ukupno, ovisno o odabiru",
-    "includes": "Cijene uključuju opremu, standardnu montažu (do 4 m cijevi, bušenje do 40 cm, kondenzat, struja) i {vat}. Ponuda vrijedi {days} dana.",
+    "includes": "Cijene uključuju opremu, standardnu montažu (do {m} m cijevi po jedinici, bušenje do 40 cm, kondenzat, struja) i {vat}. Ponuda vrijedi {days} dana.",
     "send": "Pošalji kupcu",
     "sendNow": "Pošalji ponudu",
     "resend": "Pošalji ponovno",

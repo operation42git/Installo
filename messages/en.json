@@ -120,7 +120,7 @@
       "crane": "Crane",
       "rope": "Rope access"
     },
-    "pipeQ": "Pipes up to 4 m per unit?",
+    "pipeQ": "Pipes up to {m} m per unit?",
     "pipeLonger": "Longer",
     "pipeMetres": "Total extra metres",
     "wallQ": "Wall up to 40 cm thick?",
@@ -223,7 +223,7 @@
     "extras": "Extra work",
     "multiNote": "Multi split: the outdoor unit combination is confirmed before installation.",
     "range": "Total, depending on choice",
-    "includes": "Prices include equipment, standard installation (up to 4 m of pipe, drilling up to 40 cm, condensate, power) and {vat}. Valid for {days} days.",
+    "includes": "Prices include equipment, standard installation (up to {m} m of pipe per unit, drilling up to 40 cm, condensate, power) and {vat}. Valid for {days} days.",
     "send": "Send to customer",
     "sendNow": "Send quote",
     "resend": "Send again",

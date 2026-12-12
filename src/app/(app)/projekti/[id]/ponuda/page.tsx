@@ -7,7 +7,7 @@ import { StepBar } from "@/components/flow/step-bar";
 import { UnitPicture } from "@/components/unit-picture";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { accessWarning, runIssues } from "@/domain/outdoor";
+import { accessWarning, DEFAULT_INCLUDED_PIPE_M, runIssues } from "@/domain/outdoor";
 import { summarise } from "@/domain/quote";
 import { fmtKw, makeFmt } from "@/lib/format";
 import { loadProjectWithCatalog } from "@/server/load";
@@ -113,7 +113,7 @@ export default async function PonudaPage({ params }: PageProps<"/projekti/[id]/p
                 <span className="text-sm">{q.chosenTotal !== null ? tcu("totalVat") : t("range")}</span>
                 <span className="tabular text-lg font-semibold">{q.chosenTotal !== null ? fmt(q.chosenTotal) : q.rooms.length ? `${fmt(q.min)}${q.max > q.min ? ` – ${fmt(q.max)}` : ""}` : "—"}</span>
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">{t("includes", { vat: country.vatLabel, days: company.settings.quoteValidDays })}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("includes", { m: company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M, vat: country.vatLabel, days: company.settings.quoteValidDays })}</p>
             </div>
           </Card>
 

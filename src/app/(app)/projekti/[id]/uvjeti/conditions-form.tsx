@@ -129,7 +129,7 @@ export function ConditionsForm({ projectId, initial, note: initialNote, prices, 
           )}
         </Q>
         {c.pipeOver && (
-          <Q icon={Ruler} q={t("pipeQ")} ex>
+          <Q icon={Ruler} q={t("pipeQ", { m: includedPipeM })} ex>
             <Segmented standard="std" value="ex" onChange={(v) => set("pipeOver", v === "ex")} options={yn(t("yes"), t("pipeLonger"))} />
             <div className="flex flex-wrap items-center gap-3">
               <span className="flex-1 text-sm text-muted-foreground">{t("pipeMetres")}</span>
