@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarPlus, ChevronRight, FileText, FolderOpen, Plus, Search, SearchX, X } from "lucide-react";
+import { CalendarPlus, ChevronRight, ClipboardCheck, FileText, FolderOpen, Plus, Search, SearchX, X } from "lucide-react";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,7 +27,11 @@ function Highlight({ text, q }: { text: string; q: string }) {
   return <>{text.slice(0, at)}<mark className="rounded-[2px] bg-yellow-100 text-inherit">{text.slice(at, at + f.length)}</mark>{text.slice(at + f.length)}</>;
 }
 
-export function ProjectList({ rows, initialStatus, initialQuery }: { rows: ProjectRow[]; initialStatus: ProjectStatus | null; initialQuery: string }) {
+export function ProjectList({ rows, initialStatus, initialQuery, approvalOn = false, approver = false, showAmount = true }: {
+  rows: ProjectRow[]; initialStatus: ProjectStatus | null; initialQuery: string;
+  /** The team has installers, so the "waiting for approval" filter is shown. */
+  approvalOn?: boolean; approver?: boolean; showAmount?: boolean;
+}) {
   const t = useTranslations("projects");
   const tst = useTranslations("status");
   const tn = useTranslations("nav");
@@ -49,7 +53,7 @@ export function ProjectList({ rows, initialStatus, initialQuery }: { rows: Proje
   const byName = useMemo(() => { const f = fold(q.trim()); return f ? rows.filter((r) => fold(r.name).includes(f)) : rows; }, [rows, q]);
   const shown = status ? byName.filter((r) => r.status === status) : byName;
   const count = (s: ProjectStatus | null) => (s ? byName.filter((r) => r.status === s).length : byName.length);
-  const options: (ProjectStatus | null)[] = [null, ...PROJECT_STATUSES];
+  const options: (ProjectStatus | null)[] = [null, ...PROJECT_STATUSES.filter((s) => s !== "review" || approvalOn || rows.some((r) => r.status === "review"))];
   const label = (s: ProjectStatus | null) => (s ? tst(s) : t("all"));
   const clearAll = () => { setStatus(null); setInput(""); setQ(""); };
 
@@ -88,6 +92,9 @@ export function ProjectList({ rows, initialStatus, initialQuery }: { rows: Proje
   const action = (r: ProjectRow) => {
     switch (r.status) {
       case "draft": return <Button asChild variant="ghost" size="sm"><Link href={r.href}>{t("resume")}<ChevronRight /></Link></Button>;
+      case "review": return approver
+        ? <Button asChild size="sm"><Link href={`/projekti/${r.id}/ponuda`}><ClipboardCheck />{t("review")}</Link></Button>
+        : <Button asChild variant="ghost" size="sm"><Link href={`/projekti/${r.id}/ponuda`}>{t("quote")}<ChevronRight /></Link></Button>;
       case "sent": return <Button asChild variant="outline" size="sm"><Link href={`/projekti/${r.id}/ponuda`}><FileText />{t("quote")}</Link></Button>;
       case "chosen": return <Button asChild size="sm"><Link href={`/projekti/${r.id}/montaza`}><CalendarPlus />{t("schedule")}</Link></Button>;
       case "scheduled": return <Button asChild variant="outline" size="sm"><Link href={`/projekti/${r.id}/montaza`}><CalendarPlus />{t("reschedule")}</Link></Button>;
@@ -101,7 +108,7 @@ export function ProjectList({ rows, initialStatus, initialQuery }: { rows: Proje
         <div role="tablist" aria-label={t("filter")} className="hidden rounded-lg bg-zinc-100 p-[3px] md:inline-flex">
           {options.map((s) => (
             <button key={s ?? "all"} role="tab" type="button" aria-selected={status === s} onClick={() => setStatus(s)}
-              className={cn("inline-flex h-9 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-zinc-600 hover:text-zinc-900",
+              className={cn("inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-sm font-medium text-zinc-600 hover:text-zinc-900",
                 status === s && "bg-white text-zinc-900 shadow-sm")}>
               {label(s)}
               <span className={cn("rounded px-1.5 text-xs tabular-nums text-zinc-500", status === s ? "bg-zinc-100" : "bg-zinc-200/70")}>{count(s)}</span>
@@ -136,7 +143,7 @@ export function ProjectList({ rows, initialStatus, initialQuery }: { rows: Proje
                 <tr>
                   <th className="px-4 py-3 font-medium">{t("customer")}</th>
                   <th className="px-4 py-3 font-medium">{t("next")}</th>
-                  <th className="px-4 py-3 text-right font-medium">{t("amount")}</th>
+                  {showAmount && <th className="px-4 py-3 text-right font-medium">{t("amount")}</th>}
                   <th className="px-4 py-3 font-medium">{t("updated")}</th>
                   <th className="w-px px-4 py-3" />
                 </tr>
@@ -152,7 +159,7 @@ export function ProjectList({ rows, initialStatus, initialQuery }: { rows: Proje
                     <td className="px-4 py-3">
                       <div className="flex flex-col items-start gap-1"><StatusBadge status={r.status} /><span className="text-xs text-muted-foreground">{r.next}</span></div>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{r.amount}</td>
+                    {showAmount && <td className="whitespace-nowrap px-4 py-3 text-right font-medium tabular-nums">{r.amount}</td>}
                     <td className="whitespace-nowrap px-4 py-3 text-xs text-muted-foreground">{r.updated}</td>
                     <td className="relative z-10 whitespace-nowrap px-4 py-3 text-right">{action(r)}</td>
                   </tr>
@@ -173,8 +180,11 @@ export function ProjectList({ rows, initialStatus, initialQuery }: { rows: Proje
                 <span className="truncate text-xs text-muted-foreground">{r.meta}</span>
                 <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="text-xs text-muted-foreground">{r.next}</span>
-                  <span className="font-medium tabular-nums">{r.amount}</span>
+                  {showAmount && <span className="font-medium tabular-nums">{r.amount}</span>}
                 </div>
+                {r.status === "review" && approver && (
+                  <Button asChild className="relative z-10 mt-1.5 w-full"><Link href={`/projekti/${r.id}/ponuda`}><ClipboardCheck />{t("review")}</Link></Button>
+                )}
                 {r.status === "chosen" && (
                   <Button asChild className="relative z-10 mt-1.5 w-full"><Link href={`/projekti/${r.id}/montaza`}><CalendarPlus />{t("schedule")}</Link></Button>
                 )}

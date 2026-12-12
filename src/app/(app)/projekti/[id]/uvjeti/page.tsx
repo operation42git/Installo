@@ -13,7 +13,7 @@ export async function generateMetadata() {
 
 export default async function UvjetiPage({ params }: PageProps<"/projekti/[id]/uvjeti">) {
   const { id } = await params;
-  const { project, company, country } = await loadProject(id);
+  const { project, company, country, can } = await loadProject(id);
   const photos = await listPhotos(await getDb(), company.id, id);
   return (
     <>
@@ -22,7 +22,7 @@ export default async function UvjetiPage({ params }: PageProps<"/projekti/[id]/u
         projectId={id}
         initial={project.conditions}
         note={project.note}
-        prices={company.settings.extras}
+        prices={can.seePrices ? company.settings.extras : null}
         includedPipeM={company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M}
         currency={company.currency}
         intlLocale={country.locale}

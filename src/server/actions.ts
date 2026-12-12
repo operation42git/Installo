@@ -13,7 +13,9 @@ import { OUTDOOR_PLACES } from "@/domain/outdoor";
 import { estimateKw, stepKw } from "@/domain/sizing";
 import { suggest } from "@/domain/suggest";
 import { extractContact, extractRooms } from "@/ai/extract";
-import { currentCompany } from "./company";
+import { keepStoredPrices } from "@/domain/hide-prices";
+import { canApprove, canManageCompany, canManageCrews, canSeePrices, canSendQuote } from "@/domain/roles";
+import { currentCompany, currentUser, visibleProject } from "./company";
 import { getCatalog, listAppointments } from "./queries";
 
 /**
@@ -21,11 +23,9 @@ import { getCatalog, listAppointments } from "./queries";
  * same code is safe once real login and many companies exist.
  */
 async function ownProject(id: string) {
-  const company = await currentCompany();
-  const db = await getDb();
-  const [p] = await db.select().from(projects).where(and(eq(projects.id, id), eq(projects.companyId, company.id)));
+  const [company, user, p] = await Promise.all([currentCompany(), currentUser(), visibleProject(id)]);
   if (!p) throw new Error("Project not found");
-  return { company, db, project: p };
+  return { company, user, db: await getDb(), project: p };
 }
 
 async function touch(id: string, patch: Partial<typeof projects.$inferInsert> = {}) {
@@ -36,10 +36,10 @@ async function touch(id: string, patch: Partial<typeof projects.$inferInsert> = 
 /* ---------- project ---------- */
 
 export async function createProject() {
-  const company = await currentCompany();
+  const [company, user] = await Promise.all([currentCompany(), currentUser()]);
   const db = await getDb();
   const id = nanoid(10);
-  await db.insert(projects).values({ id, companyId: company.id, conditions: DEFAULT_CONDITIONS });
+  await db.insert(projects).values({ id, companyId: company.id, createdBy: user.id, conditions: DEFAULT_CONDITIONS });
   redirect(`/projekti/${id}/kontakt`);
 }
 
@@ -177,8 +177,15 @@ export async function bumpAllRooms(projectId: string) {
 
 /* ---------- quote ---------- */
 
+/**
+ * Sends (or resends) the quote. Only someone who sees prices may send; a
+ * quote waiting for approval needs an approver, and sending it approves it.
+ */
 export async function sendQuote(projectId: string, via: string) {
-  const { company, project, db } = await ownProject(projectId);
+  const { company, project, db, user } = await ownProject(projectId);
+  if (!canSendQuote(user)) throw new Error("Not allowed to send quotes");
+  if (project.status === "review" && !canApprove(user)) throw new Error("Not allowed to approve quotes");
+  const approval = project.status === "review" ? { approvedBy: user.id, approvedAt: new Date(), reviewNote: null } : {};
   let { quoteNumber, shareToken } = project;
   if (!quoteNumber) {
     const seq = company.quoteSeq + 1;
@@ -187,12 +194,33 @@ export async function sendQuote(projectId: string, via: string) {
   }
   shareToken ??= nanoid(12);
   await touch(projectId, {
-    quoteNumber, shareToken, sentVia: via, sentAt: new Date(), lastStep: "ponuda",
-    status: project.status === "draft" ? "sent" : project.status,
+    quoteNumber, shareToken, sentVia: via, sentAt: new Date(), lastStep: "ponuda", ...approval,
+    status: project.status === "draft" || project.status === "review" ? "sent" : project.status,
   });
   revalidatePath(`/projekti/${projectId}/ponuda`);
   revalidatePath("/projekti");
   return { shareToken, quoteNumber };
+}
+
+/** An installer hands the finished quote to the owner (or office) for approval. */
+export async function submitForApproval(projectId: string) {
+  const { project, db } = await ownProject(projectId);
+  if (project.status !== "draft") throw new Error("Only a draft can go for approval");
+  const rs = await db.select({ offered: rooms.offered }).from(rooms).where(eq(rooms.projectId, projectId));
+  if (!rs.some((r) => r.offered.length)) throw new Error("Nothing to approve yet");
+  await touch(projectId, { status: "review", submittedAt: new Date(), reviewNote: null, lastStep: "ponuda" });
+  revalidatePath(`/projekti/${projectId}/ponuda`);
+  revalidatePath("/projekti");
+}
+
+/** An approver sends the quote back to the installer with a note. */
+export async function returnQuote(projectId: string, note: string) {
+  const { project, user } = await ownProject(projectId);
+  if (!canApprove(user)) throw new Error("Not allowed to approve quotes");
+  if (project.status !== "review") throw new Error("Quote is not waiting for approval");
+  await touch(projectId, { status: "draft", reviewNote: z.string().trim().max(1000).parse(note) || null, lastStep: "radovi" });
+  revalidatePath(`/projekti/${projectId}/ponuda`);
+  revalidatePath("/projekti");
 }
 
 /* ---------- installation material ---------- */
@@ -216,8 +244,10 @@ const MaterialEditsInput = z.object({
 
 /** Stores the installer's changes to the proposed material list; {} goes back to the proposal. */
 export async function saveMaterials(projectId: string, edits: MaterialEdits) {
-  await ownProject(projectId);
-  await touch(projectId, { materials: MaterialEditsInput.parse(edits) });
+  const { user, project } = await ownProject(projectId);
+  const parsed = MaterialEditsInput.parse(edits);
+  // installers change quantities and lines, never prices
+  await touch(projectId, { materials: canSeePrices(user) ? parsed : keepStoredPrices(parsed, project.materials) });
   revalidatePath(`/projekti/${projectId}/ponuda`);
 }
 
@@ -279,8 +309,14 @@ export async function cancelInstall(projectId: string) {
 
 /* ---------- crew ---------- */
 
+async function crewManager() {
+  const [company, user] = await Promise.all([currentCompany(), currentUser()]);
+  if (!canManageCrews(user)) throw new Error("Not allowed to change crews");
+  return company;
+}
+
 export async function addTechnician(name: string) {
-  const company = await currentCompany();
+  const company = await crewManager();
   const n = z.string().trim().min(1).max(60).parse(name);
   const db = await getDb();
   const [{ m }] = await db.select({ m: max(technicians.sort) }).from(technicians).where(eq(technicians.companyId, company.id));
@@ -289,7 +325,7 @@ export async function addTechnician(name: string) {
 }
 
 export async function removeTechnician(id: string) {
-  const company = await currentCompany();
+  const company = await crewManager();
   const db = await getDb();
   await db.update(technicians).set({ active: false }).where(and(eq(technicians.id, id), eq(technicians.companyId, company.id)));
   revalidatePath("/postavke");
@@ -320,7 +356,8 @@ const SettingsInput = z.object({
 });
 
 export async function saveSettings(input: z.infer<typeof SettingsInput>) {
-  const company = await currentCompany();
+  const [company, user] = await Promise.all([currentCompany(), currentUser()]);
+  if (!canManageCompany(user)) throw new Error("Only the owner changes company settings");
   const s = SettingsInput.parse(input);
   const settings: CompanySettings = {
     ...company.settings, installPrice: s.installPrice, distributorDiscountBp: s.distributorDiscountBp,

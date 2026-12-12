@@ -3,6 +3,7 @@ import { DEFAULT_INCLUDED_PIPE_M } from "@/domain/outdoor";
 import { StepBar } from "@/components/flow/step-bar";
 import { loadProjectWithCatalog } from "@/server/load";
 import { RoomsEditor, type SeriesView } from "./rooms-editor";
+import { pricesToRanks } from "@/domain/hide-prices";
 
 export async function generateMetadata() {
   return { title: (await getTranslations("steps"))("radovi") };
@@ -11,8 +12,8 @@ export async function generateMetadata() {
 export default async function RadoviPage({ params }: PageProps<"/projekti/[id]/radovi">) {
   const { id } = await params;
   const locale = await getLocale();
-  const { project, company, country, catalog } = await loadProjectWithCatalog(id);
-  const series: SeriesView[] = catalog.series
+  const { project, company, country, catalog, can } = await loadProjectWithCatalog(id);
+  const visible: SeriesView[] = catalog.series
     .filter((s) => company.settings.brands.includes(s.brand))
     .map((s) => ({
       id: s.id, brand: s.brand, name: s.name, energyClass: s.energyClass, noiseDb: s.noiseDb, wifi: s.wifi,
@@ -23,6 +24,7 @@ export default async function RadoviPage({ params }: PageProps<"/projekti/[id]/r
         minPipeM: u.minPipeM, maxPipeM: u.maxPipeM, maxHeightOutAboveM: u.maxHeightOutAboveM, maxHeightOutBelowM: u.maxHeightOutBelowM,
       })),
     }));
+  const series = can.seePrices ? visible : pricesToRanks(visible);
   return (
     <>
       <StepBar projectId={id} current="radovi" customer={project.customerName} />
@@ -31,12 +33,14 @@ export default async function RadoviPage({ params }: PageProps<"/projekti/[id]/r
         rooms={project.rooms.map((r) => ({ id: r.id, name: r.name, kw: r.kw, m2: r.m2, sunny: r.sunny, aiPending: r.aiPending, offered: r.offered, pipeM: r.pipeM, heightM: r.heightM }))}
         series={series}
         heatingUse={project.conditions.heatingUse}
-        installPrice={company.settings.installPrice}
+        installPrice={can.seePrices ? company.settings.installPrice : 0}
+        hidePrices={!can.seePrices}
         includedPipeM={company.settings.includedPipeM ?? DEFAULT_INCLUDED_PIPE_M}
-        pipePerMetre={company.settings.extras.pipePerMetre}
+        pipePerMetre={can.seePrices ? company.settings.extras.pipePerMetre : 0}
         currency={company.currency}
         intlLocale={country.locale}
       />
     </>
   );
 }
+

@@ -6,15 +6,20 @@ import { withDefaults } from "@/domain/conditions";
 import { addDays } from "@/domain/schedule";
 import { COUNTRIES } from "@/domain/tax";
 import type { QuoteSettings } from "@/domain/quote";
+import { canSeeProject, type Actor } from "@/domain/roles";
 import { materialSettings } from "@/domain/materials";
 
-export async function listProjects(companyId: string) {
+/** A company's projects; with a viewer, only those that viewer may open. */
+export async function listProjects(companyId: string, viewer?: Actor & { crewId: string | null }) {
   const db = await getDb();
   const ps = await db.select().from(projects).where(eq(projects.companyId, companyId)).orderBy(desc(projects.updatedAt));
   const ids = ps.map((p) => p.id);
   const rs = ps.length ? await db.select().from(rooms).where(inArray(rooms.projectId, ids)) : [];
   const ap = ps.length ? await db.select().from(appointments).where(inArray(appointments.projectId, ids)) : [];
-  return ps.map((p) => ({
+  const visible = viewer
+    ? ps.filter((p) => canSeeProject(viewer, { createdBy: p.createdBy, crewIds: ap.filter((a) => a.projectId === p.id).map((a) => a.technicianId) }))
+    : ps;
+  return visible.map((p) => ({
     ...p,
     conditions: withDefaults(p.conditions),
     rooms: rs.filter((r) => r.projectId === p.id).sort((a, b) => a.sort - b.sort),

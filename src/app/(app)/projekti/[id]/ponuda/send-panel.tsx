@@ -44,7 +44,7 @@ export function SendPanel({ projectId, status, disabled, customer, shareToken }:
       <span className="font-semibold">{t("send")}</span>
       <span className="text-sm text-muted-foreground">{[customer.name, customer.phone].filter(Boolean).join(" · ") || "—"}</span>
       <Button size="lg" onClick={() => setOpen(true)} disabled={disabled || pending}>
-        {pending ? <Loader2 className="animate-spin" /> : <Send />}{status === "draft" ? t("sendNow") : t("resend")}
+        {pending ? <Loader2 className="animate-spin" /> : <Send />}{status === "review" ? t("approveSend") : status === "draft" ? t("sendNow") : t("resend")}
       </Button>
       <div className="grid grid-cols-2 gap-2">
         {shareToken ? (
