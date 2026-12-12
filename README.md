@@ -7,7 +7,7 @@ picks a unit per room via a link → Zakaži montažu → Raspored (week calenda
 ## Deploy
 
 See [DEPLOY.md](DEPLOY.md): Docker image on DigitalOcean App Platform with a
-Neon Postgres; pushes to `main` deploy, and open apps update themselves.
+Neon Postgres; pushes to `main` deploy (only through a green pull request, see [AGENTS.md](AGENTS.md)), and open apps update themselves.
 
 ## Run it
 
@@ -27,8 +27,11 @@ d.o.o.", sample catalog, one sample project). Delete `./.data` to start over.
 Optional keys are in `.env.example` (copy it to `.env.local`).
 
 ```bash
+npm run precheck   # all of the below, once before every push (CI runs it on PRs)
 npm test           # domain logic and parser tests (vitest)
 npm run lint
+npm run typecheck
+npm run db:check   # migrations match src/db/schema.ts
 npm run build
 ```
 
